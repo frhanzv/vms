@@ -6,7 +6,9 @@ import com.google.gson.reflect.TypeToken
 import com.safeg.models.GetActiveCountryResponseItem
 import com.safeg.models.GetActiveVehicleTypeResponseItem
 import com.safeg.models.GetCityByStateResponseItem
+import com.safeg.models.GetStaffPassByStaffNoOrNameResponseItem
 import com.safeg.models.GetStateByCountryResponseItem
+import com.safeg.models.Reason
 
 object DataCache {
 
@@ -15,6 +17,8 @@ object DataCache {
     private const val KEY_STATES = "states_"
     private const val KEY_CITIES = "cities_"
     private const val KEY_VEHICLE_TYPES = "vehicle_types"
+    private const val KEY_REASONS = "reasons"
+    private const val KEY_STAFF = "staff"
     private const val CACHE_EXPIRY_MS = 24 * 60 * 60 * 1000L // ✅ 24 hours
 
     private val gson = Gson()
@@ -97,6 +101,65 @@ object DataCache {
             val type = object : TypeToken<ArrayList<GetActiveVehicleTypeResponseItem>>() {}.type
             gson.fromJson(json, type)
         } catch (t: Throwable) { null }
+    }
+
+    // ============ REASONS ============
+
+    fun saveReasons(context: Context, list: ArrayList<Reason>) {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(KEY_REASONS, gson.toJson(list))
+            .putLong("${KEY_REASONS}_time", System.currentTimeMillis())
+            .apply()
+    }
+
+    fun getReasons(context: Context): ArrayList<Reason>? {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        if (isExpired(prefs, "${KEY_REASONS}_time")) return null
+        val json = prefs.getString(KEY_REASONS, null) ?: return null
+        return try {
+            val type = object : TypeToken<ArrayList<Reason>>() {}.type
+            gson.fromJson(json, type)
+        } catch (t: Throwable) { null }
+    }
+
+    // ============ STAFF ============
+
+    fun saveStaff(context: Context, list: ArrayList<GetStaffPassByStaffNoOrNameResponseItem>) {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val current = getStaff(context, allowExpired = true) ?: ArrayList()
+        val byKey = LinkedHashMap<String, GetStaffPassByStaffNoOrNameResponseItem>()
+        for (item in current) byKey[staffKey(item)] = item
+        for (item in list) byKey[staffKey(item)] = item
+        prefs.edit()
+            .putString(KEY_STAFF, gson.toJson(ArrayList(byKey.values)))
+            .putLong("${KEY_STAFF}_time", System.currentTimeMillis())
+            .apply()
+    }
+
+    fun searchStaff(context: Context, query: String): ArrayList<GetStaffPassByStaffNoOrNameResponseItem> {
+        val keyword = query.trim().lowercase()
+        val staff = getStaff(context) ?: return ArrayList()
+        return ArrayList(staff.filter {
+            it.name.lowercase().contains(keyword) ||
+                    it.username.lowercase().contains(keyword) ||
+                    it.mobileNo.lowercase().contains(keyword) ||
+                    it.email.lowercase().contains(keyword)
+        })
+    }
+
+    private fun getStaff(context: Context, allowExpired: Boolean = false): ArrayList<GetStaffPassByStaffNoOrNameResponseItem>? {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        if (!allowExpired && isExpired(prefs, "${KEY_STAFF}_time")) return null
+        val json = prefs.getString(KEY_STAFF, null) ?: return null
+        return try {
+            val type = object : TypeToken<ArrayList<GetStaffPassByStaffNoOrNameResponseItem>>() {}.type
+            gson.fromJson(json, type)
+        } catch (t: Throwable) { null }
+    }
+
+    private fun staffKey(item: GetStaffPassByStaffNoOrNameResponseItem): String {
+        return item.username.ifBlank { item.name.ifBlank { item.mobileNo.ifBlank { item.email } } }
     }
 
     // ============ UTILS ============

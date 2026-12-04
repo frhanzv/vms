@@ -38,6 +38,10 @@ public class Common {
 
     // ✅ Full toast — type + custom duration
     public static void showToast(Context context, String msg, ToastType type, int duration) {
+        if (type == ToastType.ERROR) {
+            KioskDialogs.error(context, msg);
+            return;
+        }
         try {
             LayoutInflater inflater = LayoutInflater.from(context);
             View layout = inflater.inflate(R.layout.toast_custom, null, false);
@@ -78,15 +82,7 @@ public class Common {
     }
 
     public static void showDialog(Activity context, String msg, String title) {
-        new AlertDialog.Builder(context)
-                .setPositiveButton("OK", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {}
-                })
-                .setCancelable(false)
-                .setMessage(msg)
-                .setTitle(title)
-                .show();
+        KioskDialogs.error(context, msg);
     }
 
     public static Pair<String, Float> findNearest(float[] emb, HashMap<String, SimilarityClassifier.Recognition> registered) {

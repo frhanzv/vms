@@ -17,6 +17,7 @@ import com.safeg.R
 import com.safeg.StaticData
 import com.safeg.models.GetStaffPassByStaffNoOrNameResponseItem
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import com.safeg.utils.SslUtils
 import org.json.JSONObject
 
@@ -41,7 +42,7 @@ class VvipQrScanActivity : AppCompatActivity() {
         // ✅ Camera continuous decode
         barcodeView.decodeContinuous { result ->
             val scanned = result?.text?.trim() ?: return@decodeContinuous
-            if (scanned.isNotEmpty() && !isProcessing) {
+            if (scanned.isNotEmpty() && !isProcessing && !KioskDialogs.isShowing(this)) {
                 isProcessing = true
                 runOnUiThread { lookupVisitor(scanned) }
             }
@@ -74,13 +75,13 @@ class VvipQrScanActivity : AppCompatActivity() {
                             // ✅ Parse new { "status": "success", "data": [...] } format
                             val dataArray = response.optJSONArray("data")
                             if (dataArray == null || dataArray.length() == 0) {
-                                Common.showToast(applicationContext, "No Visitor Found for this QR", Common.ToastType.ERROR)
+                                Common.showToast(this@VvipQrScanActivity, "No Visitor Found for this QR", Common.ToastType.ERROR)
                                 isProcessing = false
                                 return
                             }
 
                             val obj = dataArray.optJSONObject(0) ?: run {
-                                Common.showToast(applicationContext, "No Visitor Found for this QR", Common.ToastType.ERROR)
+                                Common.showToast(this@VvipQrScanActivity, "No Visitor Found for this QR", Common.ToastType.ERROR)
                                 isProcessing = false
                                 return
                             }
@@ -105,9 +106,8 @@ class VvipQrScanActivity : AppCompatActivity() {
                             // ✅ VVIP — block if disabled
                             if (visitor.visitorType.equals("VVIP", ignoreCase = true)) {
                                 if (!StaticData.moduleConfig.vvip) {
-                                    Common.showToast(applicationContext, "VVIP is not enabled for this kiosk", Common.ToastType.ERROR)
-                                    isProcessing = false
-                                    finish()
+                                    KioskDialogs.show(this@VvipQrScanActivity, "Not available",
+                                        "VVIP registration is not available on this kiosk.", "OK", { finish() }, null, null)
                                     return
                                 }
                                 StaticData.isVvip = true
@@ -121,9 +121,8 @@ class VvipQrScanActivity : AppCompatActivity() {
                             if (StaticData.collectCard) {
                                 val registrationSource = obj.optString("registrationSource", "")
                                 if (registrationSource.equals("Invitation", ignoreCase = true)) {
-                                    Common.showToast(applicationContext, "This visitor has an Invitation. Please use Invitation.", Common.ToastType.WARNING)
-                                    isProcessing = false
-                                    finish()
+                                    KioskDialogs.show(this@VvipQrScanActivity, "Invitation required",
+                                        "Please use the Invitation option for this visitor.", "OK", { finish() }, null, null)
                                     return
                                 }
                                 val passportNo = visitor.passportNo
@@ -151,7 +150,7 @@ class VvipQrScanActivity : AppCompatActivity() {
                         override fun onError(anError: ANError) {
                             pDialog.hide()
                             Log.e("VVIP", "Lookup error: ${anError.errorDetail}")
-                            Common.showToast(applicationContext, "Network Error — Please Try Again", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@VvipQrScanActivity, anError, "Unable to verify QR code. Please try again.", null)
                             isProcessing = false
                         }
                     })

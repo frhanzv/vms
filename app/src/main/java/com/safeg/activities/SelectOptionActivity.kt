@@ -5,7 +5,13 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Spinner
+import android.widget.TextView
+import android.text.InputType
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.androidnetworking.AndroidNetworking
@@ -22,6 +28,7 @@ import com.safeg.databinding.ActivitySelectOptionBinding
 import com.safeg.models.DoVisitorPassReqMobile
 import com.safeg.models.GetConfigResponseItem
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import com.safeg.utils.SslUtils
 import android.content.pm.PackageManager
 import com.androidnetworking.interfaces.JSONObjectRequestListener
@@ -56,7 +63,7 @@ class SelectOptionActivity : AppCompatActivity(), View.OnClickListener {
 
     private fun invokeConfigApi() {
         if (!isNetworkAvailable()) {
-            Common.showToast(this, "No network connection. Please check your connection.", Common.ToastType.WARNING)
+            KioskDialogs.show(this, "Connection error", "Unable to connect. Please try again.", "Try Again", { invokeConfigApi() }, "Back", null)
             return
         }
         val pDialog = AwesomeProgressDialog(this).apply {
@@ -68,6 +75,8 @@ class SelectOptionActivity : AppCompatActivity(), View.OnClickListener {
                 AndroidNetworking.get(Constants.getModuleConfig)
                     .setTag(Constants.getModuleConfig)
                     .setPriority(Priority.HIGH)
+                    .addHeaders("ngrok-skip-browser-warning", "true")
+                    .addHeaders("Accept", "application/json")
                     .build()
                     .getAsJSONObject(object : JSONObjectRequestListener {
                         override fun onResponse(response: JSONObject) {
@@ -87,12 +96,12 @@ class SelectOptionActivity : AppCompatActivity(), View.OnClickListener {
                                 android.util.Log.d("APPLY_FIELDS", "moduleConfig hashCode: ${StaticData.moduleConfig.hashCode()}") // ✅ add
                                 applyFeatureFlags()
                             } else {
-                                Common.showToast(applicationContext, "Config Error: Invalid response", Common.ToastType.ERROR)
+                                Common.showToast(this@SelectOptionActivity, "Config Error: Invalid response", Common.ToastType.ERROR)
                             }
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Config Error: ${anError.errorCode}", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@SelectOptionActivity, anError, "Unable to load kiosk settings. Please try again.", { invokeConfigApi() })
                         }
                     })
             }
@@ -107,6 +116,8 @@ class SelectOptionActivity : AppCompatActivity(), View.OnClickListener {
                 AndroidNetworking.get(Constants.getModuleConfig)
                     .setTag(Constants.getModuleConfig)
                     .setPriority(Priority.HIGH)
+                    .addHeaders("ngrok-skip-browser-warning", "true")
+                    .addHeaders("Accept", "application/json")
                     .build()
                     .getAsJSONObject(object : JSONObjectRequestListener {
                         override fun onResponse(response: JSONObject) {
@@ -137,36 +148,172 @@ class SelectOptionActivity : AppCompatActivity(), View.OnClickListener {
         binding.rlForeigner.setOnClickListener(this)
         binding.rlCollect.setOnClickListener(this)
         binding.rlMalaysianPr.setOnClickListener(this)
-        binding.ipSet.setOnClickListener(this)
+        binding.logoSafeG.setOnLongClickListener {
+            showIpSetDialog()
+            true
+        }
     }
 
     private fun showIpSetDialog() {
         val editText = EditText(this)
-        editText.hint = "e.g. http://192.168.1.10:8080"
+        editText.hint = "Server URL"
         editText.setText(Constants.base_url)
+        editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        val companySpinner = Spinner(this)
+        val clientList = ArrayList<Company>()
+        val companyNames = ArrayList<String>()
+        companyNames.add("Load companies first")
+        companySpinner.adapter = makeCompanyAdapter(companyNames)
         val padding = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._16sdp)
         editText.setPadding(padding, padding, padding, padding)
+        companySpinner.setPadding(padding, padding, padding, padding)
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(editText)
+            addView(companySpinner)
+        }
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Set Server IP / Base URL")
-            .setMessage("Enter server base URL")
-            .setView(editText)
+            .setMessage("Enter the server URL, load companies, then choose the kiosk company.")
+            .setView(fields)
             .setCancelable(false)
             .setPositiveButton("Save") { dialog, _ ->
-                val url = editText.text.toString().trim()
+                val url = Constants.normalizeBaseUrl(editText.text.toString())
                 if (url.isEmpty()) {
                     Common.showToast(this, "Base URL cannot be empty", Common.ToastType.WARNING)
                     return@setPositiveButton
                 }
-                Constants.base_url = url
-                Constants.refreshUrls()
-                Common.showToast(this, "Base URL saved: $url", Common.ToastType.SUCCESS)
+                val selectedIndex = companySpinner.selectedItemPosition
+                val clientId = clientList.getOrNull(selectedIndex)?.id?.toIntOrNull() ?: 0
+                if (clientId <= 0) {
+                    Common.showToast(this, "Please select a company", Common.ToastType.WARNING)
+                    return@setPositiveButton
+                }
+                Constants.saveServerConfig(url, clientId)
+                Common.showToast(this, "Server saved for ${companyNames.getOrNull(selectedIndex) ?: "company"}", Common.ToastType.SUCCESS)
                 invokeConfigApi()
                 dialog.dismiss()
             }
+            .setNeutralButton("Load Companies", null)
             .setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
-            .show()
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                loadClientCompanies(editText.text.toString(), companySpinner, clientList, companyNames)
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val url = Constants.normalizeBaseUrl(editText.text.toString())
+                if (url.isEmpty()) {
+                    Common.showToast(this, "Base URL cannot be empty", Common.ToastType.WARNING)
+                    return@setOnClickListener
+                }
+                val selectedIndex = companySpinner.selectedItemPosition
+                val clientId = clientList.getOrNull(selectedIndex)?.id?.toIntOrNull() ?: 0
+                if (clientId <= 0) {
+                    Common.showToast(this, "Please select a company", Common.ToastType.WARNING)
+                    return@setOnClickListener
+                }
+                Constants.saveServerConfig(url, clientId)
+                Common.showToast(this, "Server saved for ${companyNames.getOrNull(selectedIndex) ?: "company"}", Common.ToastType.SUCCESS)
+                invokeConfigApi()
+                dialog.dismiss()
+            }
+            loadClientCompanies(editText.text.toString(), companySpinner, clientList, companyNames)
+        }
+        dialog.show()
     }
+
+    private fun makeCompanyAdapter(items: ArrayList<String>): ArrayAdapter<String> {
+        return object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getView(position, convertView, parent)
+                (view as? TextView)?.textSize = 14f
+                return view
+            }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getDropDownView(position, convertView, parent)
+                (view as? TextView)?.textSize = 14f
+                return view
+            }
+        }.apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+    }
+
+    private fun loadClientCompanies(
+        rawUrl: String,
+        spinner: Spinner,
+        clientList: ArrayList<Company>,
+        companyNames: ArrayList<String>
+    ) {
+        val url = Constants.normalizeBaseUrl(rawUrl)
+        if (url.isEmpty()) {
+            Common.showToast(this, "Base URL cannot be empty", Common.ToastType.WARNING)
+            return
+        }
+        if (!isNetworkAvailable()) {
+            KioskDialogs.show(this, "Connection error", "Unable to connect. Please try again.", "Try Again", { loadClientCompanies(rawUrl, spinner, clientList, companyNames) }, "Back", null)
+            return
+        }
+
+        val pDialog = AwesomeProgressDialog(this).apply {
+            setCancelable(false); setTitle("Loading companies"); setMessage(""); setColoredCircle(R.color.pherosi); show()
+        }
+        AndroidNetworking.initialize(applicationContext, SslUtils.trustAllClient())
+        AndroidNetworking.get("$url/api/admin/clients/all")
+            .setTag("getClientCompanies")
+            .setPriority(Priority.HIGH)
+            .addHeaders("ngrok-skip-browser-warning", "true")
+            .addHeaders("Accept", "application/json")
+            .build()
+            .getAsJSONObject(object : JSONObjectRequestListener {
+                override fun onResponse(response: JSONObject) {
+                    pDialog.hide()
+                    clientList.clear()
+                    companyNames.clear()
+
+                    val dataArray = response.optJSONArray("data")
+                    if (dataArray != null) {
+                        for (i in 0 until dataArray.length()) {
+                            val obj = dataArray.optJSONObject(i) ?: continue
+                            val client = Company()
+                            client.id = obj.optString("id", "")
+                            val code = obj.optString("code", "")
+                            val name = obj.optString("name", "")
+                            client.name = if (code.isNotBlank()) "$code - $name" else name
+                            if (client.id.isNotBlank() && client.name.isNotBlank()) {
+                                clientList.add(client)
+                                companyNames.add(client.name)
+                            }
+                        }
+                    }
+
+                    if (clientList.isEmpty()) {
+                        companyNames.add("No companies found")
+                        Common.showToast(this@SelectOptionActivity, "No companies found", Common.ToastType.ERROR)
+                    }
+
+                    spinner.adapter = makeCompanyAdapter(companyNames)
+                    val savedIndex = clientList.indexOfFirst { it.id.toIntOrNull() == Constants.clientId }
+                    if (savedIndex >= 0) {
+                        spinner.setSelection(savedIndex)
+                    }
+                }
+
+                override fun onError(anError: ANError) {
+                    pDialog.hide()
+                    clientList.clear()
+                    companyNames.clear()
+                    companyNames.add("Unable to load companies")
+                    spinner.adapter = makeCompanyAdapter(companyNames)
+                    KioskDialogs.network(this@SelectOptionActivity, anError, "Unable to load companies. Please try again.", { loadClientCompanies(rawUrl, spinner, clientList, companyNames) })
+                }
+            })
+    }
+
 
     override fun onClick(view: View?) {
         when (view?.id) {
@@ -198,9 +345,6 @@ class SelectOptionActivity : AppCompatActivity(), View.OnClickListener {
                 StaticData.base64_face = ""
                 startActivity(Intent(this, VvipQrScanActivity::class.java))
             }
-            R.id.ipSet -> {
-                showIpSetDialog()
-            }
         }
     }
 
@@ -217,7 +361,16 @@ class SelectOptionActivity : AppCompatActivity(), View.OnClickListener {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        requestPermissions(true)
+        if (requestCode != PERMISSIONS_REQUEST) return
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            invokeConfigApi()
+        } else {
+            KioskDialogs.show(this, "Camera access", "Camera access is required to continue.",
+                "Allow Camera", {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:$packageName")))
+                }, "Back", { finish() })
+        }
     }
 
     override fun onBackPressed() {

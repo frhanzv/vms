@@ -47,7 +47,7 @@ class VaccinationInformationActivity : AppCompatActivity() {
 
         binding.tvFullyVaccinated.setOnClickListener {
             if (selectedVaccineType == -1) {
-                Common.showToast(this@VaccinationInformationActivity, "Please select vaccination type.")
+                (binding.spVaccineType.selectedView as? android.widget.TextView)?.error = "Please select a vaccination type."
             } else {
                 if (StaticData.moduleConfig.vpVACOCR) {
                     StaticData.request.vaccineType = selectedVaccineType.toString()
@@ -98,7 +98,7 @@ class VaccinationInformationActivity : AppCompatActivity() {
 
                             override fun onError(anError: ANError) {
                                 pDialog.hide()
-                                Common.showToast(applicationContext, "Error Code : ${anError.errorCode}, Details : ${anError.errorDetail}")
+                                com.safeg.utils.KioskDialogs.network(this@VaccinationInformationActivity, anError, "Unable to load vaccine types. Please try again.", { invokeGetActiveVaccineTypesApi() })
                             }
                         })
             }

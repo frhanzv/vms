@@ -17,6 +17,7 @@ import com.safeg.R
 import com.safeg.StaticData
 import com.safeg.dispenser.K720Manager
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import com.safeg.utils.SslUtils
 import org.json.JSONObject
 
@@ -51,24 +52,24 @@ class CollectCardActivity : AppCompatActivity() {
                 val connected = k720Manager.connect()
                 if (connected) {
                     runOnUiThread {
-                        Common.showToast(applicationContext, "Dispensing Card...Kindly Collect Card...", Common.ToastType.INFO)
+                        Common.showToast(this@CollectCardActivity, "Dispensing Card...Kindly Collect Card...", Common.ToastType.INFO)
                     }
                     k720Manager.sendCard()
                 } else {
                     runOnUiThread {
-                        Common.showToast(applicationContext, "Card Dispenser Not Connected", Common.ToastType.WARNING)
+                        Common.showToast(this@CollectCardActivity, "Card dispenser is unavailable.", Common.ToastType.ERROR)
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 runOnUiThread {
-                    Common.showToast(applicationContext, "Card Dispenser Error: ${e.message}", Common.ToastType.ERROR)
+                    Common.showToast(this@CollectCardActivity, "Card Dispenser Error: ${e.message}", Common.ToastType.ERROR)
                 }
             }
         }.start()
 
         barcodeView.decodeContinuous { result ->
             val scanned = result?.text?.trim() ?: return@decodeContinuous
-            if (scanned.isNotEmpty() && !isProcessing) {
+            if (scanned.isNotEmpty() && !isProcessing && !KioskDialogs.isShowing(this)) {
                 isProcessing = true
                 runOnUiThread { processCard(scanned) }
             }
@@ -103,7 +104,7 @@ class CollectCardActivity : AppCompatActivity() {
 
                             if (decryptedValue.isBlank()) {
                                 pDialog.hide()
-                                Common.showToast(applicationContext, "Invalid QR Code — Please Scan Again", Common.ToastType.ERROR)
+                                Common.showToast(this@CollectCardActivity, "Invalid QR Code — Please Scan Again", Common.ToastType.ERROR)
                                 isProcessing = false
                                 return
                             }
@@ -147,11 +148,11 @@ class CollectCardActivity : AppCompatActivity() {
 
                                         if (isSuccess) {
                                             if (StaticData.isVvip) {
-                                                Common.showToast(applicationContext, "VVIP Card Assigned Successfully", Common.ToastType.SUCCESS)
+                                                Common.showToast(this@CollectCardActivity, "VVIP Card Assigned Successfully", Common.ToastType.SUCCESS)
                                                 finish()
                                                 startActivity(Intent(this@CollectCardActivity, VvipThankYouActivity::class.java))
                                             } else {
-                                                Common.showToast(applicationContext, "Card Assigned Successfully", Common.ToastType.SUCCESS)
+                                                Common.showToast(this@CollectCardActivity, "Card Assigned Successfully", Common.ToastType.SUCCESS)
                                                 finish()
                                                 val intent = Intent(this@CollectCardActivity, ThankYouActivity::class.java)
                                                 intent.putExtra(
@@ -169,14 +170,15 @@ class CollectCardActivity : AppCompatActivity() {
                                                     ?.optString("0", "") ?: ""
                                             }
                                             val displayMsg = when {
-                                                msg.contains("in_use", ignoreCase = true) || msg.contains("not available", ignoreCase = true) -> "Card Already In Use"
+                                                msg.contains("in_use", ignoreCase = true) -> "Card Already In Use"
+                                                msg.contains("not available", ignoreCase = true) -> "Card Not Available"
                                                 msg.contains("not found", ignoreCase = true) -> "Card Not Found"
                                                 msg.contains("expired", ignoreCase = true) -> "Card Expired — Please Try Again"
                                                 msg.contains("invalid", ignoreCase = true) -> "Invalid Card"
-                                                msg.isNotBlank() -> msg
+                                                msg.isNotBlank() -> "Unable to assign card."
                                                 else -> "Failed to Assign Card"
                                             }
-                                            Common.showToast(applicationContext, displayMsg, Common.ToastType.ERROR)
+                                            Common.showToast(this@CollectCardActivity, displayMsg, Common.ToastType.ERROR)
                                             isProcessing = false
                                         }
                                     }
@@ -186,11 +188,11 @@ class CollectCardActivity : AppCompatActivity() {
                                         Log.e("INSERT_CARD_ERROR", "code=${anError.errorCode} body=${anError.errorBody}")
                                         // ✅ Controller returns HTTP 403 for in_use/lost, 404 for not found
                                         val displayMsg = when (anError.errorCode) {
-                                            403 -> "Card Not Available — Already In Use"
+                                            403 -> "Card Not Available"
                                             404 -> "Card Not Found — Please Try Another Card"
-                                            else -> "Network Error — Please Try Again"
+                                            else -> com.safeg.utils.KioskErrorMessages.network(anError.errorCode, "Unable to assign card.")
                                         }
-                                        Common.showToast(applicationContext, displayMsg, Common.ToastType.ERROR)
+                                        Common.showToast(this@CollectCardActivity, displayMsg, Common.ToastType.ERROR)
                                         isProcessing = false
                                     }
                                 })
@@ -199,8 +201,10 @@ class CollectCardActivity : AppCompatActivity() {
                         override fun onError(anError: ANError) {
                             pDialog.hide()
                             Log.e("DECRYPT_ERROR", "code=${anError.errorCode} body=${anError.errorBody}")
-                            Common.showToast(applicationContext, "Invalid QR Code — Please Scan Again", Common.ToastType.ERROR)
-                            isProcessing = false
+                            KioskDialogs.show(this@CollectCardActivity, "Unable to verify QR code",
+                                if (anError.errorCode in listOf(400, 404, 422)) "QR code is invalid or expired."
+                                else com.safeg.utils.KioskErrorMessages.network(anError.errorCode, "Unable to verify QR code. Please try again."),
+                                "Scan Again", { isProcessing = false }, "Back", { finish() })
                         }
                     })
             }

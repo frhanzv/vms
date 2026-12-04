@@ -2,19 +2,20 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
     id "io.objectbox"
+    id 'com.google.gms.google-services'
 }
 
 android {
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.safeg"
         minSdk 26
-        targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        targetSdk 35
+        versionCode 2
+        versionName "2.0"
         ndk {
-            abiFilters "armeabi-v7a"
+            abiFilters "armeabi-v7a", "arm64-v8a"
         }
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
@@ -156,6 +157,10 @@ dependencies {
 //
 // todo Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    implementation 'androidx.work:work-runtime-ktx:2.7.1'
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-firestore-ktx'
 
 // todo Koin
     implementation("io.insert-koin:koin-androidx-compose:3.5.6")

@@ -18,6 +18,7 @@ import com.safeg.StaticData
 import com.safeg.dispenser.K720Manager
 import com.safeg.models.GetStaffPassByStaffNoOrNameResponseItem
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import com.safeg.utils.SslUtils
 import org.json.JSONObject
 
@@ -53,7 +54,7 @@ class PortraitCaptureActivity : AppCompatActivity() {
         // ✅ Camera continuous decode
         barcodeView.decodeContinuous { result ->
             val scanned = result?.text?.trim() ?: return@decodeContinuous
-            if (scanned.isNotEmpty() && !isProcessing) {
+            if (scanned.isNotEmpty() && !isProcessing && !KioskDialogs.isShowing(this)) {
                 isProcessing = true
                 runOnUiThread { lookupVisitor(scanned) }
             }
@@ -95,26 +96,21 @@ class PortraitCaptureActivity : AppCompatActivity() {
                             // PHP returns this when invitation flow but no web-created invitation found
                             val message = response.optString("message", "")
                             if (message == "no_invitation") {
-                                Common.showToast(
-                                    applicationContext,
-                                    "No invitation found. Please use Collect Card.",
-                                    Common.ToastType.WARNING
-                                )
-                                finish()
-                                startActivity(Intent(this@PortraitCaptureActivity, SelectOptionActivity::class.java))
+                                KioskDialogs.show(this@PortraitCaptureActivity, "Invitation not found", "Invitation not found.",
+                                    "OK", { finish(); startActivity(Intent(this@PortraitCaptureActivity, SelectOptionActivity::class.java)) }, null, null)
                                 return
                             }
 
                             val dataArray = response.optJSONArray("data")
                             if (dataArray == null || dataArray.length() == 0) {
-                                Common.showToast(applicationContext, "No Records Found", Common.ToastType.ERROR)
-                                startActivity(Intent(this@PortraitCaptureActivity, SelectOptionActivity::class.java))
+                                KioskDialogs.show(this@PortraitCaptureActivity, "Invitation not found", "Invitation not found.",
+                                    "Scan Again", { isProcessing = false }, "Back", { finish() })
                                 return
                             }
 
                             val obj = dataArray.optJSONObject(0) ?: run {
-                                Common.showToast(applicationContext, "No Records Found", Common.ToastType.ERROR)
-                                startActivity(Intent(this@PortraitCaptureActivity, SelectOptionActivity::class.java))
+                                KioskDialogs.show(this@PortraitCaptureActivity, "Invitation not found", "Invitation not found.",
+                                    "Scan Again", { isProcessing = false }, "Back", { finish() })
                                 return
                             }
 
@@ -161,7 +157,7 @@ class PortraitCaptureActivity : AppCompatActivity() {
                                 return
                             }
 
-                            Common.showToast(applicationContext, "Scan Card now.", Common.ToastType.INFO)
+                            Common.showToast(this@PortraitCaptureActivity, "Scan Card now.", Common.ToastType.INFO)
                             val passportNo = visitor.passportNo
                             if (passportNo.isNotBlank() && visitor.icNo.isBlank()) {
                                 StaticData.request.ic = passportNo
@@ -172,7 +168,7 @@ class PortraitCaptureActivity : AppCompatActivity() {
                         override fun onError(anError: ANError) {
                             pDialog.hide()
                             Log.e("Portrait", anError.errorDetail ?: "unknown error")
-                            Common.showToast(applicationContext, "No Records Found", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@PortraitCaptureActivity, anError, "Unable to retrieve invitation. Please try again.", null)
                             finish()
                         }
                     })

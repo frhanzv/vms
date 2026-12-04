@@ -66,14 +66,11 @@ class VaccinationDetailsActivity : AppCompatActivity() {
         binding.rlNext.setOnClickListener(object : View.OnClickListener {
             override fun onClick(p0: View?) {
                 if (StaticData.base64_mysejahtera.isNullOrEmpty()) {
-                    Common.showToast(
-                        this@VaccinationDetailsActivity,
-                        "Please upload or capture valid Mysejahtera Malaysia."
-                    )
+                    binding.tvUploadPhoto.error = "Please upload or capture your MySejahtera details."
                 } else if (binding.etCovid19RiskStatus.text.toString().isEmpty()) {
-                    Common.showToast(this@VaccinationDetailsActivity, "Please enter Covid-19 risk status.")
+                    binding.etCovid19RiskStatus.error = "Please enter your COVID-19 risk status."
                 } else if (selectedFullyVaccinated.isEmpty()) {
-                    Common.showToast(this@VaccinationDetailsActivity, "Please select yes or no from fully vaccinated dropdown.")
+                    (binding.spFullyVaccinated.selectedView as? android.widget.TextView)?.error = "Please select Yes or No."
                 } else {
                     StaticData.request.vaccinationStatus = binding.etCovid19RiskStatus.text.toString()
                     StaticData.request.fullyVaccineFlag = selectedFullyVaccinated

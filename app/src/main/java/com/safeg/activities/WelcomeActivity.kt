@@ -8,7 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.androidnetworking.AndroidNetworking
 import com.androidnetworking.common.Priority
 import com.androidnetworking.error.ANError
-import com.androidnetworking.interfaces.ParsedRequestListener
+import com.androidnetworking.interfaces.JSONObjectRequestListener
 import com.awesomedialog.blennersilva.awesomedialoglibrary.AwesomeProgressDialog
 import com.safeg.Constants
 import com.safeg.R
@@ -17,6 +17,7 @@ import com.safeg.databinding.ActivityWelcomeBinding
 import com.safeg.models.DoVisitorPassReqMobile
 import com.safeg.models.GetConfigResponseItem
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import com.safeg.utils.SslUtils
 
 class WelcomeActivity : AppCompatActivity(), View.OnClickListener {
@@ -40,7 +41,7 @@ class WelcomeActivity : AppCompatActivity(), View.OnClickListener {
 
     private fun invokeConfigApi() {
         if (!isNetworkAvailable()) {
-            Common.showToast(this, "No network connection. Please check your connection.")
+            KioskDialogs.show(this, "Connection error", "Unable to connect. Please try again.", "Try Again", { invokeConfigApi() }, "Back", { finish() })
             return
         }
         val pDialog = AwesomeProgressDialog(this).apply {
@@ -53,14 +54,25 @@ class WelcomeActivity : AppCompatActivity(), View.OnClickListener {
                     .setTag(Constants.getModuleConfig)
                     .setPriority(Priority.HIGH)
                     .build()
-                    .getAsObject(GetConfigResponseItem::class.java, object : ParsedRequestListener<GetConfigResponseItem> {
-                        override fun onResponse(response: GetConfigResponseItem) {
+                    .getAsJSONObject(object : JSONObjectRequestListener {
+                        override fun onResponse(response: org.json.JSONObject) {
                             pDialog.hide()
-                            StaticData.moduleConfig = response
+                            val data = response.optJSONObject("data")
+                            if (data == null) {
+                                Common.showToast(this@WelcomeActivity, "Config Error", Common.ToastType.ERROR)
+                                return
+                            }
+                            StaticData.moduleConfig.walkIn = data.optBoolean("walk_in", true)
+                            StaticData.moduleConfig.invitation = data.optBoolean("invitation", true)
+                            StaticData.moduleConfig.collectCard = data.optBoolean("collect_card", true)
+                            StaticData.moduleConfig.vvip = data.optBoolean("vvip", true)
+                            StaticData.moduleConfig.vpOCR = data.optBoolean("vpOCR", true)
+                            StaticData.moduleConfig.vpFacial = data.optBoolean("vpFacial", false)
+                            StaticData.visitorFieldsJson = data.optJSONObject("visitor_fields")?.toString() ?: "{}"
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Error Code : ${Constants.getModuleConfig} ${anError.errorCode}, Details : ${anError.errorDetail}")
+                            KioskDialogs.network(this@WelcomeActivity, anError, "Unable to load kiosk settings. Please try again.", { invokeConfigApi() })
                         }
                     })
             }
@@ -102,7 +114,23 @@ class WelcomeActivity : AppCompatActivity(), View.OnClickListener {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        requestPermissions(true)
+        if (requestCode != PERMISSIONS_REQUEST) return
+        if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            invokeConfigApi()
+        } else {
+            KioskDialogs.show(this, "Camera access", "Camera access is required to continue.",
+                "Allow Camera", {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:$packageName")))
+                }, "Back", { finish() })
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (checkSelfPermission("android.permission.CAMERA") == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            invokeConfigApi()
+        }
     }
 
     override fun onStart() {

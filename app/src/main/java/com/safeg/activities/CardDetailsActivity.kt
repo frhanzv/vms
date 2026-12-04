@@ -40,6 +40,7 @@ import com.safeg.cardreader.*
 import com.safeg.databinding.ActivityCardDetailsBinding
 import com.safeg.models.*
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import com.safeg.utils.SslUtils
 import com.safeg.utils.Utils
 import com.google.gson.Gson
@@ -75,6 +76,7 @@ class CardDetailsActivity : AppCompatActivity(),
     lateinit var stateStringList: ArrayList<String>
     lateinit var vehicleTypeStringList: ArrayList<String>
     private var verifyFpAsyncManager: VerifyFpAsyncTaskManager? = null
+    private val visitorFieldConfigs = mutableMapOf<String, VisitorFieldConfig>()
     lateinit var vinTypeModelList: ArrayList<GetActiveVehicleTypeResponseItem>
 
     var selectedCountry: Int = -1
@@ -231,50 +233,65 @@ class CardDetailsActivity : AppCompatActivity(),
         }
 
         binding.rlNext.setOnClickListener {
-            // ✅ Cardholder Name — always required
-            if (binding.etCardHolderName.text.toString().isEmpty()) {
-                Common.showToast(this, "Please Enter Card Holder Name", Common.ToastType.WARNING)
+            if (visitorFieldConfigs["cardholder_name"]?.required == true &&
+                binding.llCardholderName.visibility == View.VISIBLE &&
+                binding.etCardHolderName.text.toString().isEmpty()) {
+                binding.etCardHolderName.error = "Please enter your name."
+                binding.etCardHolderName.requestFocus()
                 return@setOnClickListener
             }
 
-            // ✅ IC/Passport — always required
-            if (binding.etCardNumber.text.toString().isEmpty()) {
-                Common.showToast(this, "Please Enter ${binding.tvIcNumber.text}", Common.ToastType.WARNING)
+            if (visitorFieldConfigs["ic_number"]?.required == true &&
+                binding.llIc.visibility == View.VISIBLE &&
+                binding.etCardNumber.text.toString().isEmpty()) {
+                binding.etCardNumber.error = "Please enter ${binding.tvIcNumber.text}."
+                binding.etCardNumber.requestFocus()
                 return@setOnClickListener
             }
 
-            // ✅ Contact Number — only if visible
-            if ((binding.etContactNumber.parent.parent as? View)?.visibility == View.VISIBLE
+            if (visitorFieldConfigs["contact_number"]?.required == true &&
+                binding.llContactNumber.visibility == View.VISIBLE
                 && binding.etContactNumber.text.toString().isEmpty()) {
-                Common.showToast(this, "Please Enter Contact Number", Common.ToastType.WARNING)
+                binding.etContactNumber.error = "Please enter your contact number."
+                binding.etContactNumber.requestFocus()
                 return@setOnClickListener
             }
 
-            // ✅ Company Name — only if visible
-            if ((binding.etCompanyName.parent.parent as? View)?.visibility == View.VISIBLE
+            if (visitorFieldConfigs["company_name"]?.required == true &&
+                binding.llCompanyName.visibility == View.VISIBLE
                 && binding.etCompanyName.text.toString().isEmpty()) {
-                Common.showToast(this, "Please Enter Company Name", Common.ToastType.WARNING)
+                binding.etCompanyName.error = "Please enter your company name."
+                binding.etCompanyName.requestFocus()
                 return@setOnClickListener
             }
 
-            // ✅ Address — only if visible
-            if (binding.llAddress.visibility == View.VISIBLE
+            if (visitorFieldConfigs["email"]?.required == true &&
+                binding.llEmail.visibility == View.VISIBLE &&
+                binding.etEmail.text.toString().isEmpty()) {
+                binding.etEmail.error = "Please enter your email."
+                binding.etEmail.requestFocus()
+                return@setOnClickListener
+            }
+
+            if (visitorFieldConfigs["address"]?.required == true &&
+                binding.llAddress.visibility == View.VISIBLE
                 && binding.etAddress.text.toString().isEmpty()) {
-                Common.showToast(this, "Please Enter Address", Common.ToastType.WARNING)
+                binding.etAddress.error = "Please enter your address."
+                binding.etAddress.requestFocus()
                 return@setOnClickListener
             }
 
-            // ✅ Country — only if visible
-            if (binding.llCountry.visibility == View.VISIBLE && selectedCountry == -1) {
-                Common.showToast(this, "Please Select Country", Common.ToastType.WARNING)
+            if (visitorFieldConfigs["country"]?.required == true &&
+                binding.llCountry.visibility == View.VISIBLE && selectedCountry == -1) {
+                (binding.spCountry.selectedView as? android.widget.TextView)?.error = "Please select a country."
                 return@setOnClickListener
             }
 
-            // ✅ Vehicle Reg No — only if visible
-            if (binding.llRegNo.visibility == View.VISIBLE
-                && StaticData.isForeigner
+            if (visitorFieldConfigs["vehicle_reg_no"]?.required == true &&
+                binding.llRegNo.visibility == View.VISIBLE
                 && binding.etRegNo.text.toString().isEmpty()) {
-                Common.showToast(this, "Please Enter Vehicle Registration No", Common.ToastType.WARNING)
+                binding.etRegNo.error = "Please enter your vehicle registration number."
+                binding.etRegNo.requestFocus()
                 return@setOnClickListener
             }
 
@@ -321,7 +338,19 @@ class CardDetailsActivity : AppCompatActivity(),
             StaticData.request.plksExpiry = binding.tvPlksExpiry.text.toString()
             StaticData.request.sex = selectedGender
 
-            startActivity(Intent(applicationContext, FaceDetectionActivity::class.java))
+            if (StaticData.moduleConfig.vpFacial) {
+                startActivity(Intent(applicationContext, FaceDetectionActivity::class.java))
+                return@setOnClickListener
+            }
+
+            StaticData.base64_face = ""
+            if (StaticData.invitation) {
+                val verifiedIntent = Intent(applicationContext, ThankYouActivity::class.java)
+                verifiedIntent.putExtra(ThankYouActivity.EXTRA_FLOW, ThankYouActivity.FLOW_VERIFIED)
+                startActivity(verifiedIntent)
+            } else {
+                startActivity(Intent(applicationContext, VisitUpdateDetailsActivity::class.java))
+            }
         }
 
         try {
@@ -398,10 +427,12 @@ class CardDetailsActivity : AppCompatActivity(),
 
             fun fieldConfig(key: String): VisitorFieldConfig {
                 val obj = json.optJSONObject(key)
-                return if (obj != null) VisitorFieldConfig(
+                val config = if (obj != null) VisitorFieldConfig(
                     show = obj.optBoolean("show", true),
                     required = obj.optBoolean("required", false)
                 ) else VisitorFieldConfig()
+                visitorFieldConfigs[key] = config
+                return config
             }
 
             val contact       = fieldConfig("contact_number")
@@ -438,7 +469,10 @@ class CardDetailsActivity : AppCompatActivity(),
     }
 
     private fun startTimer() {
-        runnable = Runnable { finish() }
+        runnable = Runnable {
+            if (KioskDialogs.isShowing(this)) handler.postDelayed(runnable!!, 1000L)
+            else finish()
+        }
         handler.postDelayed(runnable!!, 240000L)
     }
 
@@ -682,7 +716,7 @@ class CardDetailsActivity : AppCompatActivity(),
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Failed to Load Countries", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@CardDetailsActivity, anError, "Unable to load countries. Please try again.", { invokeGetActiveCountryApi() })
                         }
                     })
             }
@@ -727,25 +761,18 @@ class CardDetailsActivity : AppCompatActivity(),
                                 if (regNum.isNotEmpty()) binding.etRegNo.setText(regNum)
 
                                 if (fullName.isNotEmpty()) {
-                                    Common.showToast(applicationContext, "Details Loaded Successfully", Common.ToastType.SUCCESS)
+                                    Common.showToast(this@CardDetailsActivity, "Details Loaded Successfully", Common.ToastType.SUCCESS)
                                 }
                             } catch (e: Exception) {
                                 Log.e("PARSE_ERROR", "Error parsing response: ${e.message}")
-                                Common.showToast(applicationContext, "Error Loading Details", Common.ToastType.ERROR)
+                                Common.showToast(this@CardDetailsActivity, "Error Loading Details", Common.ToastType.ERROR)
                             }
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
                             Log.e("IC_CHECK_ERROR", "Error: ${anError.message}")
-                            try {
-                                val errorBody = anError.errorBody
-                                val errorResponse = if (errorBody != null) JSONObject(errorBody) else null
-                                val errorMessage = errorResponse?.optString("message", "") ?: ""
-                                if (errorMessage.isNotBlank()) {
-                                    Common.showToast(applicationContext, errorMessage, Common.ToastType.ERROR)
-                                }
-                            } catch (e: Exception) {
-                                Log.e("IC_CHECK_ERROR", "Parse error: ${e.message}")
+                            if (anError.errorCode != 404) {
+                                KioskDialogs.network(this@CardDetailsActivity, anError, "Unable to load visitor details. Please try again.", { invokeCheckIcExist(icNumber) })
                             }
                         }
                     })
@@ -809,16 +836,19 @@ class CardDetailsActivity : AppCompatActivity(),
                                 if (photo.isNotEmpty()) StaticData.base64_face = photo
 
                                 if (fullName.isNotEmpty()) {
-                                    Common.showToast(applicationContext, "Passport Details Loaded", Common.ToastType.SUCCESS)
+                                    Common.showToast(this@CardDetailsActivity, "Passport Details Loaded", Common.ToastType.SUCCESS)
                                 }
                             } catch (e: Exception) {
                                 Log.e("PASSPORT_PARSE_ERROR", "Error: ${e.message}")
-                                Common.showToast(applicationContext, "Error Loading Details", Common.ToastType.ERROR)
+                                Common.showToast(this@CardDetailsActivity, "Error Loading Details", Common.ToastType.ERROR)
                             }
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
                             Log.e("PASSPORT_CHECK_ERROR", "Error: ${anError.message}")
+                            if (anError.errorCode != 404) {
+                                KioskDialogs.network(this@CardDetailsActivity, anError, "Unable to load visitor details. Please try again.", { invokeCheckPassportExist(passportNumber) })
+                            }
                         }
                     })
             }
@@ -910,10 +940,9 @@ class CardDetailsActivity : AppCompatActivity(),
     }
 
     fun MsgBox(response: String?) {
-        AlertDialog.Builder(this)
-            .setCancelable(false)
-            .setMessage(response)
-            .setNegativeButton("OK") { dialog, _ -> dialog.cancel() }
-            .create().show()
+        Log.w("CardReader", response.orEmpty())
+        KioskDialogs.show(this, "Unable to read MyKad",
+            "Unable to read MyKad. Try again or enter details manually.", "Try Again",
+            { onReadMyKad() }, "Enter Manually", null)
     }
 }

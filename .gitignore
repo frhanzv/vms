@@ -1,0 +1,26 @@
+# Generated build and IDE files
+.gradle/
+.gradle-user-home/
+.android-user-home/
+.kotlin/
+.idea/
+**/build/
+*.iml
+.DS_Store
+hs_err_pid*.log
+replay_pid*.log
+
+# Machine-specific configuration and signing material
+local.properties
+*.keystore
+*.jks
+keystore.properties
+app/google-services.json
+.env
+
+# This branch publishes the kiosk module only
+guardapp/
+output/
+outputs/
+tmp/
+tmp-aar/

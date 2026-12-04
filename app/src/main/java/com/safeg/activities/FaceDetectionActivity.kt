@@ -48,6 +48,7 @@ import com.ml.frlib.frlib.LicenseValidator
 import com.safeg.Constants
 import com.safeg.R
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -163,19 +164,8 @@ class FaceDetectionActivity : AppCompatActivity() {
     }
 
     private fun showMyKadFailedToReadDialog() {
-        val dialog = AwesomeInfoDialog(this)
-        dialog.setTitle("Recognition Failed")
-        dialog.setMessage("Failed to process face. Do you want to retry?")
-        dialog.setColoredCircle(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogErrorBackgroundColor)
-        dialog.setDialogIconAndColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.drawable.ic_dialog_error, com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white)
-        dialog.setCancelable(false)
-        dialog.setNegativeButtonText("Retry")
-        dialog.setNegativeButtonbackgroundColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogErrorBackgroundColor)
-        dialog.setNegativeButtonTextColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white)
-        dialog.setNegativeButtonClick(object : Closure {
-            override fun exec() { dialog.hide(); setupCamera() }
-        })
-        dialog.show()
+        KioskDialogs.show(this, "Photo error", "Unable to process your photo. Please try again.",
+            "Try Again", { setupCamera() }, "Back", { finish() })
     }
 
     override fun onResume() {
@@ -201,7 +191,9 @@ class FaceDetectionActivity : AppCompatActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         for (r in grantResults) {
             if (r == PackageManager.PERMISSION_DENIED) {
-                Toast.makeText(this, "Permission Denied", Toast.LENGTH_SHORT).show()
+                KioskDialogs.show(this, "Camera access", "Camera access is required to continue.", "Allow Camera", {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                }, "Back", { finish() })
                 return
             }
         }
@@ -298,13 +290,15 @@ class FaceDetectionActivity : AppCompatActivity() {
                                     activityStarted = true
                                     when {
                                         StaticData.isVvip -> {
-                                            Common.showToast(applicationContext, "VVIP Identity Verified", Common.ToastType.SUCCESS)
+                                            Common.showToast(this@FaceDetectionActivity, "VVIP Identity Verified", Common.ToastType.SUCCESS)
                                             uploadVendorPassImageVvip()
                                         }
                                         StaticData.invitation -> {
-                                            Common.showToast(applicationContext, "Identity Verified — Proceed to Collect Card", Common.ToastType.SUCCESS)
+                                            Common.showToast(this@FaceDetectionActivity, "Identity Verified", Common.ToastType.SUCCESS)
                                             finish()
-                                            startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
+                                            val verifiedIntent = Intent(this@FaceDetectionActivity, ThankYouActivity::class.java)
+                                            verifiedIntent.putExtra(ThankYouActivity.EXTRA_FLOW, ThankYouActivity.FLOW_VERIFIED)
+                                            startActivity(verifiedIntent)
                                         }
                                         else -> {
                                             finish()
@@ -390,7 +384,7 @@ class FaceDetectionActivity : AppCompatActivity() {
         btnConfirm.setOnClickListener {
             val name = nameInput.text.toString().trim()
             if (name.isEmpty()) {
-                Common.showToast(this, "Please Enter IC Number", Common.ToastType.WARNING)
+                nameInput.error = "Please enter your IC number."
                 return@setOnClickListener
             }
             if (!isLibraryReady) {
@@ -440,7 +434,7 @@ class FaceDetectionActivity : AppCompatActivity() {
                                 }
                             }
                         } else {
-                            Toast.makeText(this@FaceDetectionActivity, "Failed to save face", Toast.LENGTH_SHORT).show()
+                            Common.showToast(this@FaceDetectionActivity, "Failed to save face", Common.ToastType.ERROR)
                             addFaceScheduled = false
                         }
                     }
@@ -481,7 +475,7 @@ class FaceDetectionActivity : AppCompatActivity() {
                         }
                         withContext(Dispatchers.Main) { Toast.makeText(this@FaceDetectionActivity, "Database cleared", Toast.LENGTH_SHORT).show() }
                     } catch (t: Throwable) {
-                        withContext(Dispatchers.Main) { Toast.makeText(this@FaceDetectionActivity, "Failed to clear DB", Toast.LENGTH_SHORT).show() }
+                        withContext(Dispatchers.Main) { Common.showToast(this@FaceDetectionActivity, "Unable to clear saved faces.", Common.ToastType.ERROR) }
                     }
                 }
             }
@@ -599,10 +593,11 @@ class FaceDetectionActivity : AppCompatActivity() {
     private fun uploadVendorPassImage() {
         if (StaticData.invitationId <= 0) {
             Log.e(TAG, "uploadVendorPassImage: invitationId not set")
-            // ✅ Still proceed to CollectCard — invitationId will be needed there
-            Common.showToast(applicationContext, "Image Saved — Proceed to Collect Card", Common.ToastType.SUCCESS)
+            Common.showToast(this@FaceDetectionActivity, "Verification Successful", Common.ToastType.SUCCESS)
             finish()
-            startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
+            val verifiedIntent = Intent(this@FaceDetectionActivity, ThankYouActivity::class.java)
+            verifiedIntent.putExtra(ThankYouActivity.EXTRA_FLOW, ThankYouActivity.FLOW_VERIFIED)
+            startActivity(verifiedIntent)
             return
         }
 
@@ -623,16 +618,18 @@ class FaceDetectionActivity : AppCompatActivity() {
                             Log.d(TAG, "uploadPhoto response: ${response?.toString()}")
                             val status = response?.optString("status", "") ?: ""
                             if (status.equals("success", ignoreCase = true)) {
-                                Common.showToast(applicationContext, "Image Saved — Proceed to Collect Card", Common.ToastType.SUCCESS)
+                                Common.showToast(this@FaceDetectionActivity, "Verification Successful", Common.ToastType.SUCCESS)
                                 finish()
-                                startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
+                                val verifiedIntent = Intent(this@FaceDetectionActivity, ThankYouActivity::class.java)
+                                verifiedIntent.putExtra(ThankYouActivity.EXTRA_FLOW, ThankYouActivity.FLOW_VERIFIED)
+                                startActivity(verifiedIntent)
                             } else {
-                                Common.showToast(applicationContext, "Error Saving Image", Common.ToastType.ERROR)
+                                Common.showToast(this@FaceDetectionActivity, "Error Saving Image", Common.ToastType.ERROR)
                             }
                         }
                         override fun onError(anError: ANError?) {
                             Log.e(TAG, "uploadPhoto error: ${anError?.errorBody}")
-                            Common.showToast(applicationContext, "Network Error — Please Try Again", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@FaceDetectionActivity, anError, "Unable to upload photo. Please try again.", { uploadVendorPassImage() })
                         }
                     })
             }
@@ -644,7 +641,7 @@ class FaceDetectionActivity : AppCompatActivity() {
         if (StaticData.invitationId <= 0) {
             Log.w(TAG, "uploadVendorPassImageVvip: invitationId not set — proceeding to CollectCard anyway")
             // ✅ VVIP flow — invitationId may not be set, still proceed
-            Common.showToast(applicationContext, "VVIP Identity Verified", Common.ToastType.SUCCESS)
+            Common.showToast(this@FaceDetectionActivity, "VVIP Identity Verified", Common.ToastType.SUCCESS)
             finish()
             startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
             return
@@ -665,17 +662,27 @@ class FaceDetectionActivity : AppCompatActivity() {
                     .getAsJSONObject(object : JSONObjectRequestListener {
                         override fun onResponse(response: JSONObject?) {
                             Log.d(TAG, "uploadPhotoVvip response: ${response?.toString()}")
-                            // ✅ Always proceed to CollectCard regardless of response
-                            Common.showToast(applicationContext, "VVIP Identity Verified", Common.ToastType.SUCCESS)
+                            if (response?.optString("status", "")?.equals("success", ignoreCase = true) != true &&
+                                response?.optString("status", "")?.equals("OK", ignoreCase = true) != true) {
+                                KioskDialogs.show(this@FaceDetectionActivity, "Photo upload failed",
+                                    "Unable to upload photo.", "OK", {
+                                        finish()
+                                        startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
+                                    }, null, null)
+                                return
+                            }
+                            Common.showToast(this@FaceDetectionActivity, "VVIP Identity Verified", Common.ToastType.SUCCESS)
                             finish()
                             startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
                         }
                         override fun onError(anError: ANError?) {
                             Log.w(TAG, "uploadPhotoVvip error: ${anError?.errorBody} — proceeding anyway")
-                            // ✅ Still proceed on error
-                            Common.showToast(applicationContext, "VVIP Identity Verified", Common.ToastType.SUCCESS)
-                            finish()
-                            startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
+                            // Preserve the optional-photo VVIP flow, but disclose the upload failure.
+                            KioskDialogs.show(this@FaceDetectionActivity, "Photo upload failed",
+                                "Unable to upload photo.", "OK", {
+                                    finish()
+                                    startActivity(Intent(this@FaceDetectionActivity, CollectCardActivity::class.java))
+                                }, null, null)
                         }
                     })
             }

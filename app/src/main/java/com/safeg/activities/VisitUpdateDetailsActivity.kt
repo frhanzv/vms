@@ -3,12 +3,16 @@ package com.safeg.activities
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.TextView
+import android.text.Editable
+import android.text.TextWatcher
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -27,6 +31,8 @@ import com.safeg.models.GetStaffPassByStaffNoOrNameResponseItem
 import com.safeg.models.GetSubLocationResponseItem
 import com.safeg.models.Reason
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
+import com.safeg.utils.DataCache
 import com.safeg.utils.SslUtils
 import org.json.JSONObject
 
@@ -39,6 +45,7 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
     lateinit var locationModelList: ArrayList<GetLocationResponseItem>
     lateinit var locationStringList: ArrayList<String>
     private lateinit var montserrat: Typeface
+    private lateinit var montserratRegular: Typeface
     lateinit var reasonsList: ArrayList<Reason>
     lateinit var subLocationModelList: ArrayList<GetSubLocationResponseItem>
     lateinit var subLocationStringList: ArrayList<String>
@@ -49,6 +56,10 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
     var selectedReason: String = ""
     var selectedVisitorType: String = ""
     var selectedSubLocation: Int = -1
+    private var selectedHostKeyword: String = ""
+    private val searchHandler = Handler(Looper.getMainLooper())
+    private var pendingSearchRunnable: Runnable? = null
+    private var suppressHostSearch = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,10 +68,32 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
         setContentView(binding.root)
 
         montserrat = ResourcesCompat.getFont(this, R.font.montserrat_bold) ?: Typeface.DEFAULT_BOLD
+        montserratRegular = ResourcesCompat.getFont(this, R.font.montserrat_regular) ?: Typeface.DEFAULT
 
         binding.ivSearch.setOnClickListener {
-            invokeGetVisitUpdateDetailsApi(binding.etSearch.text.toString())
+            searchHost(binding.etSearch.text.toString(), showProgress = true)
         }
+
+        binding.etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (suppressHostSearch) return
+                val keyword = s?.toString().orEmpty().trim()
+                if (keyword != selectedHostKeyword) {
+                    clearSelectedHost()
+                }
+                pendingSearchRunnable?.let { searchHandler.removeCallbacks(it) }
+                if (keyword.length >= 3) {
+                    pendingSearchRunnable = Runnable {
+                        searchHost(keyword, showProgress = false)
+                    }
+                    searchHandler.postDelayed(pendingSearchRunnable!!, 350)
+                } else {
+                    binding.rvStaffList.adapter = null
+                }
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
         binding.rlMainPage.setOnClickListener {
             finish()
@@ -70,12 +103,14 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
         binding.ivBack.setOnClickListener { finish() }
 
         binding.rlNext.setOnClickListener {
-            if (selectedReason.isEmpty()) {
-                Common.showToast(this, "Please Select a Reason", Common.ToastType.WARNING)
+            if (StaticData.request.nameOfPersonVisited.isEmpty() || selectedHostKeyword.isEmpty()) {
+                binding.etSearch.error = "Please select a host."
+                binding.etSearch.requestFocus()
                 return@setOnClickListener
             }
-            if (selectedVisitorType == "") {
-                Common.showToast(this, "Please Select Visitor Type", Common.ToastType.WARNING)
+            if (selectedReason.isEmpty()) {
+                (binding.spReason.selectedView as? TextView)?.error = "Please select a reason."
+                binding.spReason.requestFocus()
                 return@setOnClickListener
             }
             StaticData.request.reason = selectedReason
@@ -90,6 +125,13 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
 
         invokeGetReasonsApi()
         invokeGetVisitorTypesApi()
+    }
+
+    private fun clearSelectedHost() {
+        selectedHostKeyword = ""
+        StaticData.request.nameOfPersonVisited = ""
+        StaticData.request.contactNoOfPersonVisited = ""
+        StaticData.request.staffNo = ""
     }
 
     private fun applyMontserratToSpinner() {
@@ -124,23 +166,34 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
         ) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getView(position, convertView, parent)
-                (view as? TextView)?.typeface = montserrat
+                (view as? TextView)?.typeface = montserratRegular
                 (view as? TextView)?.textSize = 14f
                 return view
             }
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getDropDownView(position, convertView, parent)
-                (view as? TextView)?.typeface = montserrat
+                (view as? TextView)?.typeface = montserratRegular
                 (view as? TextView)?.textSize = 14f
                 return view
             }
         }
     }
 
-    private fun invokeGetVisitUpdateDetailsApi(search: String) {
-        val pDialog = AwesomeProgressDialog(this).apply {
-            setCancelable(false); setTitle("Please wait"); setMessage(""); setColoredCircle(R.color.pherosi); show()
+    private fun searchHost(search: String, showProgress: Boolean) {
+        val keyword = search.trim()
+        if (keyword.length < 3) {
+            binding.etSearch.error = "Please enter at least 3 characters."
+            return
         }
+        invokeGetVisitUpdateDetailsApi(keyword, showProgress)
+    }
+
+    private fun invokeGetVisitUpdateDetailsApi(search: String, showProgress: Boolean = true) {
+        val pDialog = if (showProgress) {
+            AwesomeProgressDialog(this).apply {
+                setCancelable(false); setTitle("Please wait"); setMessage(""); setColoredCircle(R.color.pherosi); show()
+            }
+        } else null
         Thread {
             AndroidNetworking.initialize(applicationContext, SslUtils.trustAllClient())
             runOnUiThread {
@@ -151,7 +204,7 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                     .build()
                     .getAsJSONObject(object : JSONObjectRequestListener {
                         override fun onResponse(response: JSONObject) {
-                            pDialog.hide()
+                            pDialog?.hide()
                             Log.d("STAFF_SEARCH", response.toString())
                             val dataArray = response.optJSONArray("data")
                             val staffList = ArrayList<GetStaffPassByStaffNoOrNameResponseItem>()
@@ -168,33 +221,60 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                                 }
                             }
                             if (staffList.isNotEmpty()) {
+                                DataCache.saveStaff(applicationContext, staffList)
+                            }
+                            if (staffList.isNotEmpty()) {
                                 val staffAdapter = StaffAdapter(staffList) { staff ->
                                     StaticData.request.nameOfPersonVisited = staff.name
                                     StaticData.request.contactNoOfPersonVisited = staff.mobileNo
                                     StaticData.request.staffNo = staff.username
+                                    selectedHostKeyword = staff.name
+                                    suppressHostSearch = true
                                     binding.etSearch.setText(StaticData.request.nameOfPersonVisited)
+                                    binding.etSearch.setSelection(binding.etSearch.text.length)
+                                    suppressHostSearch = false
+                                    binding.rvStaffList.adapter = null
                                 }
                                 binding.rvStaffList.layoutManager = LinearLayoutManager(this@VisitUpdateDetailsActivity)
                                 binding.rvStaffList.adapter = staffAdapter
                                 binding.llVisitDetails.visibility = View.VISIBLE
                             } else {
-                                Common.showToast(applicationContext, "No Records Found", Common.ToastType.ERROR)
+                                binding.rvStaffList.adapter = null
+                                if (showProgress) {
+                                    binding.etSearch.error = "No matching host found."
+                                }
                             }
                         }
                         override fun onError(anError: ANError) {
-                            pDialog.hide()
-                            Common.showToast(applicationContext, "No Records Found", Common.ToastType.ERROR)
-                            val staffList = mutableListOf(
-                                GetStaffPassByStaffNoOrNameResponseItem(),
-                                GetStaffPassByStaffNoOrNameResponseItem(),
-                                GetStaffPassByStaffNoOrNameResponseItem()
-                            )
-                            val staffAdapter = StaffAdapter(staffList) { staff ->
-                                staffList.remove(staff)
-                                adapter.notifyDataSetChanged()
+                            pDialog?.hide()
+                            val cachedStaff = DataCache.searchStaff(applicationContext, search)
+                            if (cachedStaff.isNotEmpty()) {
+                                val staffAdapter = StaffAdapter(cachedStaff) { staff ->
+                                    StaticData.request.nameOfPersonVisited = staff.name
+                                    StaticData.request.contactNoOfPersonVisited = staff.mobileNo
+                                    StaticData.request.staffNo = staff.username
+                                    selectedHostKeyword = staff.name
+                                    suppressHostSearch = true
+                                    binding.etSearch.setText(StaticData.request.nameOfPersonVisited)
+                                    binding.etSearch.setSelection(binding.etSearch.text.length)
+                                    suppressHostSearch = false
+                                    binding.rvStaffList.adapter = null
+                                }
+                                binding.rvStaffList.layoutManager = LinearLayoutManager(this@VisitUpdateDetailsActivity)
+                                binding.rvStaffList.adapter = staffAdapter
+                                binding.llVisitDetails.visibility = View.VISIBLE
+                                if (showProgress) {
+                                    Common.showToast(this@VisitUpdateDetailsActivity, "Loaded cached host list", Common.ToastType.SUCCESS)
+                                }
+                            } else {
+                                binding.rvStaffList.adapter = null
+                                if (showProgress) {
+                                    KioskDialogs.network(this@VisitUpdateDetailsActivity, anError,
+                                        "Unable to load hosts. Please try again.", { searchHost(search, true) })
+                                } else {
+                                    binding.etSearch.error = "Unable to load hosts. Please try again."
+                                }
                             }
-                            binding.rvStaffList.layoutManager = LinearLayoutManager(applicationContext)
-                            binding.rvStaffList.adapter = staffAdapter
                         }
                     })
             }
@@ -253,7 +333,7 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Failed to Load Locations", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@VisitUpdateDetailsActivity, anError, "Unable to load locations. Please try again.", { invokeGetLocationApi() })
                         }
                     })
             }
@@ -311,7 +391,7 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Failed to Load Sub Locations", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@VisitUpdateDetailsActivity, anError, "Unable to load sublocations. Please try again.", { invokeGetSubLocationsByLocationApi(locationAccessId) })
                         }
                     })
             }
@@ -372,14 +452,24 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                                 }
                             }
 
+                            // Some backend responses contain the same reason twice (for
+                            // example once per joined client row). Keep one option per
+                            // reason so the picker never shows duplicate entries.
+                            reasonsList = ArrayList(reasonsList
+                                .filter { it.name.trim().isNotEmpty() }
+                                .distinctBy { it.name.trim().lowercase() })
+
                             val nameList = ArrayList<String>()
+                            if (reasonsList.isNotEmpty()) {
+                                DataCache.saveReasons(applicationContext, reasonsList)
+                            }
                             for (r in reasonsList) nameList.add(r.name)
                             val reasonAdapter = makeFontAdapter(nameList)
                             binding.spReason.adapter = reasonAdapter
                             binding.spReason.post { applyMontserratToSpinner() }
                             binding.spReason.setOnItemSelectedListener(object : AdapterView.OnItemSelectedListener {
                                 override fun onItemSelected(parent: AdapterView<*>?, view: View, position: Int, id: Long) {
-                                    selectedReason = reasonsList[position].id
+                                    selectedReason = reasonsList.getOrNull(position)?.id ?: ""
                                     (view as? TextView)?.typeface = montserrat
                                 }
                                 override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -387,7 +477,27 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Failed to Load Reasons", Common.ToastType.ERROR)
+                            val cachedReasons = DataCache.getReasons(applicationContext)
+                            if (!cachedReasons.isNullOrEmpty()) {
+                                reasonsList = ArrayList(cachedReasons
+                                    .filter { it.name.trim().isNotEmpty() }
+                                    .distinctBy { it.name.trim().lowercase() })
+                                val nameList = ArrayList<String>()
+                                for (r in reasonsList) nameList.add(r.name)
+                                val reasonAdapter = makeFontAdapter(nameList)
+                                binding.spReason.adapter = reasonAdapter
+                                binding.spReason.post { applyMontserratToSpinner() }
+                                binding.spReason.setOnItemSelectedListener(object : AdapterView.OnItemSelectedListener {
+                                    override fun onItemSelected(parent: AdapterView<*>?, view: View, position: Int, id: Long) {
+                                        selectedReason = reasonsList.getOrNull(position)?.id ?: ""
+                                        (view as? TextView)?.typeface = montserrat
+                                    }
+                                    override fun onNothingSelected(parent: AdapterView<*>?) {}
+                                })
+                                Common.showToast(this@VisitUpdateDetailsActivity, "Loaded cached reasons", Common.ToastType.SUCCESS)
+                            } else {
+                                KioskDialogs.network(this@VisitUpdateDetailsActivity, anError, "Unable to load visit reasons. Please try again.", { invokeGetReasonsApi() })
+                            }
                         }
                     })
             }
@@ -433,7 +543,7 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                             binding.spLocation.post { applyMontserratToSpinner() }
                             binding.spLocation.setOnItemSelectedListener(object : AdapterView.OnItemSelectedListener {
                                 override fun onItemSelected(parent: AdapterView<*>?, view: View, position: Int, id: Long) {
-                                    selectedVisitorType = visitorTypesList[position].id
+                                    selectedVisitorType = visitorTypesList.getOrNull(position)?.id ?: ""
                                     (view as? TextView)?.typeface = montserrat
                                 }
                                 override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -441,7 +551,7 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Failed to Load Visitor Types", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@VisitUpdateDetailsActivity, anError, "Unable to load visitor types. Please try again.", { invokeGetVisitorTypesApi() })
                         }
                     })
             }
@@ -487,7 +597,7 @@ class VisitUpdateDetailsActivity : AppCompatActivity(), View.OnClickListener {
                         }
                         override fun onError(anError: ANError) {
                             pDialog.hide()
-                            Common.showToast(applicationContext, "Failed to Load Companies", Common.ToastType.ERROR)
+                            KioskDialogs.network(this@VisitUpdateDetailsActivity, anError, "Unable to load companies. Please try again.", { invokeGetCompaniesApi() })
                         }
                     })
             }

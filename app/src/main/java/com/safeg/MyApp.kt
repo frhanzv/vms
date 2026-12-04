@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.text.TextUtils
 import com.androidnetworking.AndroidNetworking
+import com.safeg.offline.OfflineSyncWorker
 
 
 class MyApp : Application() {
@@ -11,9 +12,19 @@ class MyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: android.app.Activity) { com.safeg.utils.KioskDialogs.resumed(activity) }
+            override fun onActivityPaused(activity: android.app.Activity) { com.safeg.utils.KioskDialogs.paused(activity) }
+            override fun onActivityDestroyed(activity: android.app.Activity) { com.safeg.utils.KioskDialogs.paused(activity) }
+            override fun onActivityCreated(activity: android.app.Activity, state: android.os.Bundle?) {}
+            override fun onActivityStarted(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, state: android.os.Bundle) {}
+        })
 
 
         AndroidNetworking.initialize(context);
+        OfflineSyncWorker.schedule(this)
 
     }
 

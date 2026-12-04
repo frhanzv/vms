@@ -82,12 +82,9 @@ class VaccinationCertificateDetailsActivity : AppCompatActivity() {
         binding.rlNext.setOnClickListener(object : View.OnClickListener {
             override fun onClick(p0: View?) {
                 if (StaticData.base64_vaccinationCertificate.isNullOrEmpty()) {
-                    Common.showToast(
-                        this@VaccinationCertificateDetailsActivity,
-                        "Please upload or capture valid Mysejahtera Malaysia."
-                    )
+                    binding.tvUploadPhoto.error = "Please upload or capture your vaccination certificate."
                 } else if (binding.tvLastDoseDate.text.toString().isEmpty()) {
-                    Common.showToast(this@VaccinationCertificateDetailsActivity, "Please enter Covid-19 risk status.")
+                    binding.tvLastDoseDate.error = "Please select your last dose date."
                 } else {
                     StaticData.request.lastDoseDate = binding.tvLastDoseDate.text.toString();
                     finish()

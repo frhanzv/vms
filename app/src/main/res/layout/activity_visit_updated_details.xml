@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_wo_logo_2"
+    android:background="@drawable/kiosk_orange_leaf_background"
     android:orientation="vertical"
     android:paddingStart="@dimen/_18sdp"
     android:paddingTop="@dimen/_20sdp"
@@ -29,12 +29,12 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_8sdp"
             android:text="Update Visit Details"
-            android:textColor="@color/white"
+            android:textColor="#FF3B1F"
             android:textSize="@dimen/text_size_md"
             android:textStyle="bold"
             android:padding="@dimen/_6sdp"
             android:fontFamily="@font/montserrat_bold"
-            android:background="@drawable/bg_glassy_translucent"/>
+            android:background="@drawable/bg_kiosk_pill"/>
 
     </LinearLayout>
 
@@ -68,7 +68,7 @@
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_45sdp"
-                android:background="@drawable/bg_input_field"
+                android:background="@drawable/bg_kiosk_input"
                 android:layout_marginBottom="@dimen/_8sdp">
 
                 <ImageView
@@ -79,7 +79,7 @@
                     android:layout_centerVertical="true"
                     android:layout_marginEnd="@dimen/_12sdp"
                     android:src="@drawable/ic_search"
-                    app:tint="@color/colorPrimary"/>
+                    app:tint="#FF3B1F"/>
 
                 <EditText
                     android:id="@+id/etSearch"
@@ -155,7 +155,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/_45sdp"
                         android:layout_marginBottom="@dimen/_12sdp"
-                        android:background="@drawable/bg_input_field"
+                        android:background="@drawable/bg_kiosk_input"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingStart="@dimen/_8sdp"
@@ -166,7 +166,7 @@
                             android:layout_height="@dimen/_16sdp"
                             android:layout_marginEnd="@dimen/_8sdp"
                             android:src="@drawable/activity_card_details_my_kad_ic_email"
-                            app:tint="@color/colorPrimary"/>
+                            app:tint="#FF3B1F"/>
 
                         <com.chivorn.smartmaterialspinner.SmartMaterialSpinner
                             android:id="@+id/spReason"
@@ -174,18 +174,21 @@
                             android:layout_height="match_parent"
                             android:background="@android:color/transparent"
                             android:fontFamily="@font/montserrat_bold"
-                            app:smsp_arrowColor="@color/colorPrimary"
+                            android:gravity="center_vertical|start"
+                            app:smsp_arrowColor="#FF3B1F"
                             app:smsp_enableFloatingLabel="false"
                             app:smsp_hint=""
                             app:smsp_hintColor="@android:color/transparent"
                             app:smsp_hintSize="@dimen/text_size_sm"
                             app:smsp_isSearchable="true"
                             app:smsp_itemColor="#111827"
-                            app:smsp_itemListColor="@color/colorPrimary"
-                            app:smsp_itemSize="@dimen/text_size_xsm"
+                            app:smsp_itemListColor="#FF3B1F"
+                            app:smsp_itemSize="@dimen/text_size_md"
                             app:smsp_multilineError="false"
                             app:smsp_searchHeaderText="Select Reason"
-                            app:smsp_selectedItemListColor="@color/colorPrimary"
+                            app:smsp_searchHeaderBackgroundColor="#FF3B1F"
+                            app:smsp_searchHeaderTextColor="#FFFFFF"
+                            app:smsp_selectedItemListColor="#FF3B1F"
                             app:smsp_underlineColor="@android:color/transparent" />
 
                     </LinearLayout>
@@ -207,7 +210,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/_45sdp"
                         android:layout_marginBottom="@dimen/_12sdp"
-                        android:background="@drawable/bg_input_field"
+                        android:background="@drawable/bg_kiosk_input"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingStart="@dimen/_8sdp"
@@ -218,7 +221,7 @@
                             android:layout_height="@dimen/_16sdp"
                             android:layout_marginEnd="@dimen/_8sdp"
                             android:src="@drawable/activity_card_details_my_kad_ic_address"
-                            app:tint="@color/colorPrimary"/>
+                            app:tint="#FF3B1F"/>
 
                         <com.chivorn.smartmaterialspinner.SmartMaterialSpinner
                             android:id="@+id/spLocation"
@@ -226,18 +229,21 @@
                             android:layout_height="match_parent"
                             android:background="@android:color/transparent"
                             android:fontFamily="@font/montserrat_bold"
-                            app:smsp_arrowColor="@color/colorPrimary"
+                            android:gravity="center_vertical|start"
+                            app:smsp_arrowColor="#FF3B1F"
                             app:smsp_enableFloatingLabel="false"
                             app:smsp_hint=""
                             app:smsp_hintColor="@android:color/transparent"
                             app:smsp_hintSize="@dimen/text_size_sm"
                             app:smsp_isSearchable="true"
                             app:smsp_itemColor="#111827"
-                            app:smsp_itemListColor="@color/colorPrimary"
-                            app:smsp_itemSize="@dimen/text_size_xsm"
+                            app:smsp_itemListColor="#FF3B1F"
+                            app:smsp_itemSize="@dimen/text_size_md"
                             app:smsp_multilineError="false"
                             app:smsp_searchHeaderText="Select Visitor Type"
-                            app:smsp_selectedItemListColor="@color/colorPrimary"
+                            app:smsp_searchHeaderBackgroundColor="#FF3B1F"
+                            app:smsp_searchHeaderTextColor="#FFFFFF"
+                            app:smsp_selectedItemListColor="#FF3B1F"
                             app:smsp_underlineColor="@android:color/transparent"/>
 
                     </LinearLayout>
@@ -259,11 +265,11 @@
                             app:smsp_hint=""
                             app:smsp_isSearchable="true"
                             app:smsp_itemColor="#111827"
-                            app:smsp_itemListColor="@color/colorPrimary"
+                            app:smsp_itemListColor="@color/kiosk_green"
                             app:smsp_itemSize="@dimen/text_size_md"
                             app:smsp_multilineError="false"
                             app:smsp_searchHeaderText="Select Sub Location"
-                            app:smsp_selectedItemListColor="@color/colorPrimary"
+                            app:smsp_selectedItemListColor="@color/kiosk_green"
                             app:smsp_underlineColor="@android:color/transparent"/>
 
                     </LinearLayout>
@@ -279,7 +285,7 @@
                 android:layout_height="@dimen/_45sdp"
                 android:layout_marginHorizontal="@dimen/_10sdp"
                 android:layout_marginBottom="@dimen/_10sdp"
-                android:background="@drawable/btn_primary_bg">
+                android:background="@drawable/bg_kiosk_green_button">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -287,7 +293,7 @@
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/_20sdp"
                     android:text="Next"
-                    android:textColor="@color/colorPrimary"
+                    android:textColor="@android:color/white"
                     android:textSize="@dimen/text_size_md"
                     android:fontFamily="@font/montserrat_bold"/>
 
@@ -299,7 +305,7 @@
                     android:layout_marginEnd="@dimen/_20sdp"
                     android:src="@drawable/arrow"
                     android:scaleType="fitCenter"
-                    app:tint="@color/colorPrimary"/>
+                    app:tint="#FFB037"/>
 
             </RelativeLayout>
 
@@ -310,14 +316,14 @@
                 android:layout_height="@dimen/_45sdp"
                 android:layout_marginHorizontal="@dimen/_10sdp"
                 android:layout_marginBottom="@dimen/_20sdp"
-                android:background="@drawable/btn_secondary_bg">
+                android:background="@drawable/bg_kiosk_white_button">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_centerVertical="true"
                     android:text="Back to Previous Screen"
-                    android:textColor="@color/white"
+                    android:textColor="#FF3B1F"
                     android:textSize="@dimen/text_size_md"
                     android:textStyle="bold"
                     android:gravity="center"
@@ -344,13 +350,15 @@
             app:smsp_hint=""
             app:smsp_isSearchable="true"
             app:smsp_itemColor="#111827"
-            app:smsp_itemListColor="@color/colorPrimary"
+            app:smsp_itemListColor="@color/kiosk_green"
             app:smsp_itemSize="@dimen/text_size_md"
             app:smsp_multilineError="false"
             app:smsp_searchHeaderText="Select Company"
-            app:smsp_selectedItemListColor="@color/colorPrimary"
+            app:smsp_selectedItemListColor="@color/kiosk_green"
             app:smsp_underlineColor="@android:color/transparent"/>
 
     </LinearLayout>
 
 </LinearLayout>
+
+

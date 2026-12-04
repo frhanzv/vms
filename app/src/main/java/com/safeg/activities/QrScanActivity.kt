@@ -20,9 +20,11 @@ class QrScanActivity : AppCompatActivity() {
             setResult(Activity.RESULT_OK, intent)
             finish()
         } else {
-            Toast.makeText(this, "No QR code detected", Toast.LENGTH_SHORT).show()
-            setResult(Activity.RESULT_CANCELED)
-            finish()
+            com.safeg.utils.KioskDialogs.show(this, "QR code", "No QR code detected. Please scan again.",
+                "Scan Again", { startQrScan() }, "Back", {
+                    setResult(Activity.RESULT_CANCELED)
+                    finish()
+                })
         }
     }
 

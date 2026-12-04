@@ -27,7 +27,13 @@ class VvipConfirmActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.ivBack).setOnClickListener { finish() }
 
         findViewById<RelativeLayout>(R.id.rlProceed).setOnClickListener {
-            startActivity(Intent(this, FaceDetectionActivity::class.java))
+            if (StaticData.moduleConfig.vpFacial) {
+                startActivity(Intent(this, FaceDetectionActivity::class.java))
+                return@setOnClickListener
+            }
+
+            StaticData.base64_face = ""
+            startActivity(Intent(this, CollectCardActivity::class.java))
         }
     }
 }

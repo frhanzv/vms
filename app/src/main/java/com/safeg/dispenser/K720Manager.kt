@@ -34,7 +34,7 @@ class K720Manager(private val context: Context) {
                 }
                 false
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             // Hidden
             // Common.showToast(context, "Exception during connect")
             Log.e("K720", "Exception during connect", e)
@@ -140,13 +140,7 @@ class SendCardThread(
             // 2️⃣ Card box empty — ✅ PROD visible
             if ((stateInfo[3].toInt() and 0x08) == 0x08) {
                 sendMsg(
-                    "Out of Card — Please contact staff.",
-                    Common.ToastType.WARNING,
-                    Toast.LENGTH_LONG
-                )
-                sleepSafe(2500)
-                sendMsg(
-                    "Out of Card — Please contact staff.",
+                    "The card dispenser is out of cards.",
                     Common.ToastType.ERROR,
                     Toast.LENGTH_LONG
                 )

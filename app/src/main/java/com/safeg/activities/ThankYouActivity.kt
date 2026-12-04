@@ -19,7 +19,10 @@ import com.safeg.Constants
 import com.safeg.R
 import com.safeg.StaticData
 import com.safeg.models.DoVisitorPassReqMobile
+import com.safeg.offline.OfflineRegistrationQueue
+import com.safeg.offline.OfflineSyncWorker
 import com.safeg.utils.Common
+import com.safeg.utils.KioskDialogs
 import com.safeg.utils.SslUtils
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -31,6 +34,7 @@ class ThankYouActivity : AppCompatActivity() {
         const val FLOW_COLLECT_CARD = "collect_card"
         const val FLOW_INVITATION = "invitation"
         const val FLOW_WALKIN = "walkin"
+        const val FLOW_VERIFIED = "verified"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,11 +46,15 @@ class ThankYouActivity : AppCompatActivity() {
 
         val tvMessage = findViewById<TextView>(R.id.tvThankYouMessage)
 
-        if (flow == FLOW_INVITATION || flow == FLOW_COLLECT_CARD) {
+        if (flow == FLOW_VERIFIED) {
+            tvMessage?.setText("Verification Successful")
+            autoRedirectToMain(3000L)
+        } else if (flow == FLOW_INVITATION || flow == FLOW_COLLECT_CARD) {
             tvMessage?.setText("Thank You, Have a Great Day!\nYour visitor card has been issued successfully.")
             autoRedirectToMain(3000L)
         } else {
-            tvMessage?.setText("An email/SMS has been sent\nto your phone as digital\nconfirmation for your visit")
+            setRegistrationState("Processing", "…", "Completing your registration", false)
+            tvMessage?.setText("Completing your registration. Please wait.")
             invokeRegistrationApi()
         }
     }
@@ -60,6 +68,13 @@ class ThankYouActivity : AppCompatActivity() {
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
         }, delayMs)
+    }
+
+    private fun setRegistrationState(status: String, icon: String, heading: String, autoClose: Boolean) {
+        findViewById<TextView>(R.id.tvRegistrationStatus).text = status
+        findViewById<TextView>(R.id.tvRegistrationIcon).text = icon
+        findViewById<TextView>(R.id.tvRegistrationHeading).text = heading
+        findViewById<TextView>(R.id.tvRedirectHint).visibility = if (autoClose) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     private fun resetStaticData() {
@@ -82,6 +97,7 @@ class ThankYouActivity : AppCompatActivity() {
 
         // ✅ Build new API payload — map old field names to new VMS field names
         val payload = JSONObject().apply {
+            if (Constants.clientId > 0) put("clientId", Constants.clientId)
             // ✅ Required fields
             put("visitorName", r.fullName)
             put("phoneNo", r.contactNo)
@@ -150,80 +166,82 @@ class ThankYouActivity : AppCompatActivity() {
                                 when {
                                     // ✅ New VMS response
                                     status.equals("success", ignoreCase = true) -> {
-                                        showInfoDialog(this@ThankYouActivity, "Process completed successfully.", "Information")
+                                        setRegistrationState("Completed", "✓", "Thank you for using\nGXO Visitor Management System", true)
+                                        // Keep the confirmation page visible, then return to
+                                        // the kiosk options automatically without another popup.
+                                        findViewById<TextView>(R.id.tvThankYouMessage).text = "An email/SMS has been sent as digital confirmation for your visit."
+                                        autoRedirectToMain(6000L)
                                     }
                                     // ✅ Old backend backward compat
                                     status.equals("OK", ignoreCase = true) -> {
-                                        showInfoDialog(this@ThankYouActivity, "Process completed successfully.", "Information")
+                                        setRegistrationState("Completed", "✓", "Thank you for using\nGXO Visitor Management System", true)
+                                        findViewById<TextView>(R.id.tvThankYouMessage).text = "An email/SMS has been sent as digital confirmation for your visit."
+                                        autoRedirectToMain(6000L)
                                     }
                                     else -> {
-                                        val msg = response.optString("message", "").ifBlank {
-                                            response.optJSONObject("error")
-                                                ?.optString("error", "Registration failed")
-                                                ?: "Registration failed"
-                                        }
-                                        showErrorDialog(this@ThankYouActivity, msg, status)
+                                        Log.w("REGISTRATION", "Registration rejected: $response")
+                                        showErrorDialog(this@ThankYouActivity, "Unable to complete registration.", "Registration failed")
                                     }
                                 }
                             } catch (e: Exception) {
                                 Log.e("PAYLOAD_PARSE", "Parse error: ${e.message}")
-                                showErrorDialog(this@ThankYouActivity, "Unexpected response from server.", "Error")
+                                showErrorDialog(this@ThankYouActivity, "Unable to confirm registration status.", "Registration status")
                             }
                         }
 
                         override fun onError(anError: ANError?) {
                             pDialog.hide()
                             Log.e("PAYLOAD_ERROR", "errorBody: ${anError?.errorBody}, errorDetail: ${anError?.errorDetail}")
-                            showErrorDialog(this@ThankYouActivity, anError?.errorBody, "API Response")
-                            Common.showToast(applicationContext, "Error Code : ${anError?.errorCode}, Details : ${anError?.errorDetail}", Common.ToastType.ERROR)
+                            if (shouldQueueOffline(anError)) {
+                                OfflineRegistrationQueue.enqueue(this@ThankYouActivity, payload)
+                                OfflineSyncWorker.schedule(this@ThankYouActivity)
+                                showInfoDialog(
+                                    this@ThankYouActivity,
+                                    "Details saved offline. Registration is pending.",
+                                    "Offline Mode"
+                                )
+                            } else {
+                                showErrorDialog(this@ThankYouActivity, "Unable to complete registration.", "Registration failed")
+                            }
                         }
                     })
             }
         }.start()
     }
 
-    fun showInfoDialog(context: Activity, msg: String?, title: String?) {
-        val dialog = AwesomeInfoDialog(context)
-        dialog.setTitle(title)
-        dialog.setMessage(msg)
-        dialog.setColoredCircle(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogInfoBackgroundColor)
-        dialog.setDialogIconAndColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.drawable.ic_dialog_info, com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white)
-        dialog.setCancelable(false)
-        dialog.setPositiveButtonText("OK")
-        dialog.setPositiveButtonbackgroundColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogInfoBackgroundColor)
-        dialog.setPositiveButtonTextColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white)
-        dialog.setPositiveButtonClick(object : Closure {
-            override fun exec() {
-                dialog.hide()
-                resetStaticData()
-                finish()
-                val intent = Intent(this@ThankYouActivity, SelectOptionActivity::class.java)
-                // ✅ proper flag constants
-                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                startActivity(intent)
-            }
+    private fun shouldQueueOffline(error: ANError?): Boolean {
+        if (error == null) return true
+        val detail = error.errorDetail.orEmpty().lowercase()
+        return error.errorCode == 0 ||
+                error.errorCode >= 500 ||
+                detail.contains("connection") ||
+                detail.contains("timeout") ||
+                detail.contains("unknownhost") ||
+                detail.contains("unable to resolve host")
+    }
+
+    private fun returnToOptions() {
+        resetStaticData()
+        startActivity(Intent(this, SelectOptionActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         })
-        dialog.show()
+        finish()
+    }
+
+    fun showInfoDialog(context: Activity, msg: String?, title: String?) {
+        setRegistrationState("Pending", "!", "Registration pending", false)
+        findViewById<TextView>(R.id.tvThankYouMessage).text = "Details saved offline. Registration is pending."
+        KioskDialogs.show(context, "Registration pending",
+            "Details saved offline. Registration is pending.", "OK",
+            { returnToOptions() }, null, null)
     }
 
     fun showErrorDialog(context: Activity, msg: String?, title: String?) {
-        val dialog = AwesomeInfoDialog(context)
-        dialog.setTitle(title)
-        dialog.setMessage(msg)
-        dialog.setColoredCircle(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogErrorBackgroundColor)
-        dialog.setDialogIconAndColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.drawable.ic_dialog_error, com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white)
-        dialog.setCancelable(false)
-        dialog.setPositiveButtonText("OK")
-        dialog.setPositiveButtonbackgroundColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogErrorBackgroundColor)
-        dialog.setPositiveButtonTextColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white)
-        dialog.setPositiveButtonClick(object : Closure {
-            override fun exec() {
-                dialog.hide()
-                resetStaticData()
-                finish()
-                startActivity(Intent(this@ThankYouActivity, WelcomeActivity::class.java))
-            }
-        })
-        dialog.show()
+        setRegistrationState("Not completed", "!", "Registration not completed", false)
+        val message = if (msg == "Unable to confirm registration status.")
+            msg else "Unable to complete registration."
+        findViewById<TextView>(R.id.tvThankYouMessage).text = message
+        // Do not clear entered data or retry a write whose result may be uncertain.
+        KioskDialogs.show(context, title ?: "Registration failed", message, "OK", null, null, null)
     }
 }

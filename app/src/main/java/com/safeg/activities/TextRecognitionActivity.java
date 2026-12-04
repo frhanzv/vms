@@ -368,37 +368,15 @@ public class TextRecognitionActivity extends AppCompatActivity {
     }
 
     private void showMyKadFailedToReadDialog(AppCompatActivity context) {
-        AwesomeInfoDialog dialog = new AwesomeInfoDialog(context);
-        dialog.setTitle("MyKad failed to read.");
-        dialog.setMessage("Please fill in manually or retry.");
-        dialog.setColoredCircle(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogErrorBackgroundColor);
-        dialog.setDialogIconAndColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.drawable.ic_dialog_error, com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white);
-        dialog.setCancelable(false);
-
-        dialog.setPositiveButtonText("Add Manually");
-        dialog.setPositiveButtonbackgroundColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogErrorBackgroundColor);
-        dialog.setPositiveButtonTextColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white);
-        dialog.setPositiveButtonClick(new Closure() {
-            @Override
-            public void exec() {
-                dialog.hide();
-                finish();
-                context.startActivity(new Intent(context, CardDetailsActivity.class));
-            }
-        });
-
-        dialog.setNegativeButtonText("Retry");
-        dialog.setNegativeButtonbackgroundColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.dialogErrorBackgroundColor);
-        dialog.setNegativeButtonTextColor(com.awesomedialog.blennersilva.awesomedialoglibrary.R.color.white);
-        dialog.setNegativeButtonClick(new Closure() {
-            @Override
-            public void exec() {
-                dialog.hide();
-                context.finish();
+        com.safeg.utils.KioskDialogs.show(context, "Unable to read MyKad",
+            "Unable to read MyKad. Try again or enter details manually.",
+            "Try Again", () -> {
                 context.startActivity(new Intent(context, TextRecognitionActivity.class));
-            }
-        });
-        dialog.show();
+                context.finish();
+            }, "Enter Manually", () -> {
+                context.startActivity(new Intent(context, CardDetailsActivity.class));
+                context.finish();
+            });
     }
 }
 

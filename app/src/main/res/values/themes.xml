@@ -20,4 +20,10 @@
         <item name="fontFamily">@font/montserrat_bold</item>
     </style>
 
+    <style name="Theme.VisitUpdate" parent="Theme.AppCompat.Light.NoActionBar.FullScreen">
+        <item name="colorPrimary">@color/gxo_primary</item>
+        <item name="colorPrimaryDark">@color/gxo_primary</item>
+        <item name="colorAccent">@color/gxo_primary</item>
+    </style>
+
 </resources>

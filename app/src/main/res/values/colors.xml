@@ -12,4 +12,11 @@
     <color name="colorPrimaryDark">#22306d</color>
     <color name="pherosi">#4DC6EF</color>
     <color name="textColorPrimary">#22306D</color>
+    <color name="kiosk_green">#FF3B1F</color>
+    <color name="kiosk_gold">#FFB037</color>
+    <color name="gxo_bg">#FFF7F4</color>
+    <color name="gxo_primary">#FF3B1F</color>
+    <color name="gxo_text">#111827</color>
+    <color name="gxo_muted">#6B7280</color>
 </resources>
+
