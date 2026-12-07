@@ -73,6 +73,9 @@ class VendorPassRequest extends BaseController
 
         $isDraft  = (bool) $this->request->getPost('save_as_draft');
         $formData = $this->collectFormData($appNo, $isDraft);
+        if ($m = $this->companyBlocked($formData)) {
+            return redirect()->back()->withInput()->with('error', $m);
+        }
 
         helper('vendor_company');
         if (is_vendor_admin() && ! current_vendor_company()) {
@@ -204,6 +207,9 @@ class VendorPassRequest extends BaseController
 
         $isDraft  = (bool) $this->request->getPost('save_as_draft');
         $formData = $this->collectFormData($appNo, $isDraft);
+        if ($m = $this->companyBlocked($formData)) {
+            return redirect()->back()->withInput()->with('error', $m);
+        }
 
         if (! $isDraft) {
             $missing = $this->validateRequiredFields();
@@ -263,7 +269,7 @@ class VendorPassRequest extends BaseController
     {
         helper(['access', 'vendor_company']);
 
-        return has_access('vendor_pass_list', 'edit') || is_vendor_admin();
+        return is_vendor_admin(); // only the vendor admin requests a renewal; the client approves it in the workflow
     }
 
     /** The pass, or an error message why it cannot be renewed now. */
@@ -323,6 +329,9 @@ class VendorPassRequest extends BaseController
             return redirect()->back()->withInput()->with('error', 'Please complete the following mandatory field(s): ' . implode(', ', $missing) . '.');
         }
         $data = $this->collectFormData((string) $vendor['app_no']);
+        if ($m = $this->companyBlocked($data)) {
+            return redirect()->back()->withInput()->with('error', $m);
+        }
 
         // Keep locations of other clients this user cannot see (same as update()).
         $visible = array_keys((new VendorLocationModel())->getOptionsForUser(true));
@@ -370,6 +379,13 @@ class VendorPassRequest extends BaseController
      * Pulls every posted field into one array, matching the vendors table columns.
      * Shared by store() and update() so both stay in sync.
      */
+    /** KPK: a company on Blacklist > Company cannot request vendor passes. */
+    private function companyBlocked(array $d): ?string
+    {
+        return \App\Libraries\CompanyBlacklist::hit(\Config\Database::connect(), $d['vendor_company_reg_id'] ?? null, $d['vendor_company_name'] ?? null)
+            ? \App\Libraries\CompanyBlacklist::message() : null;
+    }
+
     private function collectFormData(string $appNo, bool $isDraft = false): array
     {
         $r = fn(string $key) => $this->request->getPost($key);

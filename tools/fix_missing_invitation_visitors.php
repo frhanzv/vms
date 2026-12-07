@@ -1,6 +1,6 @@
 <?php
 // Quick fix script to create missing invitation_visitors records
-require __DIR__ . '/vendor/autoload.php';
+require dirname(__DIR__) . '/vendor/autoload.php';
 
 // Load CodeIgniter
 $app = require_once FCPATH . '../app/Config/Paths.php';

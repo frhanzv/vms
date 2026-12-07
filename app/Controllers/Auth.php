@@ -280,6 +280,10 @@ class Auth extends BaseController
             $errors[] = 'We could not find a company with that SSM No. Please contact the administrator to have your company registered first.';
         }
 
+        if ($company && \App\Libraries\CompanyBlacklist::hit(\Config\Database::connect(), $company['registration_no'] ?? $ssmNo, $company['name'] ?? null)) {
+            $errors[] = \App\Libraries\CompanyBlacklist::message();
+        }
+
         // No client choice: the vendor is under the client that owns its company's Location Access.
         $client = $company ? $this->clientForCompany($company) : null;
         if ($company && ! $client) {

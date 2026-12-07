@@ -77,6 +77,9 @@ class BlacklistClosedList extends BaseController
     private function buildClosedListQuery(string $searchTerm, string $typeFilter)
     {
         $builder = $this->model->where('status', 'closed');
+        if (\App\Libraries\CompanyBlacklist::ready(\Config\Database::connect())) {
+            $builder->where('submission_for !=', 'COMPANY'); // Blacklist > Company has its own list
+        }
 
         if ($searchTerm !== '') {
             $builder->groupStart()
@@ -127,6 +130,7 @@ class BlacklistClosedList extends BaseController
     {
         $rows = $this->model
             ->where('status', 'closed')
+            ->where(\App\Libraries\CompanyBlacklist::ready(\Config\Database::connect()) ? "submission_for <> 'COMPANY'" : '1 = 1', null, false)
             ->orderBy('blacklist_date', 'DESC')
             ->findAll();
 

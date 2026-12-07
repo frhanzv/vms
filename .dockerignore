@@ -27,21 +27,10 @@ docs
 !README.md
 Thumbs.db
 .DS_Store
-jetsoninstall.md
-jetsoninstall.pdf
-cloudinstall.md
 *.tar
-check_*.php
-db_check.php
-fetch_samples.php
-fix_*.php
-get_latest.php
-add_access_to_roles.php
-api_mock.php
-append.php
-branches.txt
-dev_schema.txt
 emap-ui
 builds
 build
 .claude
+# one-off maintenance scripts and notes (were in the project root)
+tools

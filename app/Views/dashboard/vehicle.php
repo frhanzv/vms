@@ -63,7 +63,7 @@ $qs    = static fn(array $o): string => base_url('dashboard/vehicle') . '?' . ht
 
             <!-- Today -->
             <?php if (dash_card('vehicle', 'kpi_today')): ?>
-            <section style="order: <?= dash_card_pos('vehicle', 'kpi_today') ?>" aria-label="Registered vehicles and gate activity today" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <section style="order: <?= dash_card_pos('vehicle', 'kpi_today') ?>" data-dc="kpi_today" aria-label="Registered vehicles and gate activity today" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <?= dash_stat('Staff Vehicle Registered', $registered['staff'], 'today', 'badge', 'info', null, 'reg_staff') ?>
                 <?= dash_stat('Vendor Pass Vehicle Registered', $registered['vendor'], 'today', 'local_shipping', 'info', null, 'reg_vendor') ?>
                 <?= dash_stat('Gate In', $gate['in'], 'vehicles today', 'login', 'good', null, 'gate_in') ?>
@@ -72,7 +72,7 @@ $qs    = static fn(array $o): string => base_url('dashboard/vehicle') . '?' . ht
             <?php endif; ?>
 
             <?php if (dash_card('vehicle', 'chart_share')): ?>
-            <section style="order: <?= dash_card_pos('vehicle', 'chart_share') ?>" class="rounded-2xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
+            <section style="order: <?= dash_card_pos('vehicle', 'chart_share') ?>" data-dc="chart_share" class="rounded-2xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                 <h3 class="mb-1 text-sm font-bold uppercase tracking-wide">Total of Registered Vehicle And Gate In Out</h3>
                 <p class="mb-3 text-xs text-slate-500">Share of today's registrations and of today's gate movements.</p>
                 <div class="grid gap-6 md:grid-cols-2">
@@ -88,7 +88,7 @@ $qs    = static fn(array $o): string => base_url('dashboard/vehicle') . '?' . ht
 
             <!-- Entering by month -->
             <?php if (dash_card('vehicle', 'chart_monthly')): ?>
-            <section style="order: <?= dash_card_pos('vehicle', 'chart_monthly') ?>" class="rounded-2xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
+            <section style="order: <?= dash_card_pos('vehicle', 'chart_monthly') ?>" data-dc="chart_monthly" class="rounded-2xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                 <h3 class="mb-3 text-sm font-bold uppercase tracking-wide">Vehicle Entering</h3>
                 <div class="relative h-72"><canvas id="chMonth" role="img" aria-label="Vehicles entering per month, staff and vendor pass"></canvas></div>
                 <details class="mt-3 text-xs text-slate-500"><summary class="cursor-pointer">Table view</summary>
@@ -100,7 +100,7 @@ $qs    = static fn(array $o): string => base_url('dashboard/vehicle') . '?' . ht
 
             <!-- Duration -->
             <?php if (dash_card('vehicle', 'list_duration')): ?>
-            <section style="order: <?= dash_card_pos('vehicle', 'list_duration') ?>" class="rounded-2xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
+            <section style="order: <?= dash_card_pos('vehicle', 'list_duration') ?>" data-dc="list_duration" class="rounded-2xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                     <h3 class="text-sm font-bold uppercase tracking-wide">Vehicle Duration</h3>
                     <form method="get" action="<?= esc(base_url('dashboard/vehicle'), 'attr') ?>" class="flex items-center gap-2">

@@ -294,41 +294,36 @@
                 <?php if ($wid === 'critical-alert'): ?>
                     <!-- Critical Security Alert -->
                     <div id="critical-alert-section">
-                        <div id="critical-alert-active-wrapper" class="<?= !empty($criticalAlerts) ? '' : 'hidden' ?> bg-gradient-to-r from-red-900 via-red-800 to-red-900 rounded-xl p-5 border border-red-700 shadow-lg relative overflow-hidden">
-                            <div class="absolute top-0 right-0 w-32 h-32 bg-red-700/20 rounded-full -mr-10 -mt-10"></div>
+                        <div id="critical-alert-active-wrapper" class="<?= !empty($criticalAlerts) ? '' : 'hidden' ?> bg-red-50 dark:bg-red-950/40 rounded-xl p-4 border border-red-200 dark:border-red-900 border-l-4 border-l-red-600 shadow-sm relative overflow-hidden">
                             <div id="critical-alert-card-content" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10"></div>
                         </div>
-                        <div id="critical-alert-all-clear-wrapper" class="<?= !empty($criticalAlerts) ? 'hidden' : '' ?> bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 rounded-xl p-5 border border-slate-600 shadow-sm relative overflow-hidden">
-                            <div class="absolute top-0 right-0 w-32 h-32 bg-slate-600/20 rounded-full -mr-10 -mt-10"></div>
+                        <div id="critical-alert-all-clear-wrapper" class="<?= !empty($criticalAlerts) ? 'hidden' : '' ?> bg-surface-light dark:bg-surface-dark rounded-xl p-4 border border-slate-200 dark:border-slate-700 border-l-4 border-l-emerald-500 shadow-sm relative overflow-hidden">
                             <div class="flex items-center gap-4 relative z-10">
-                                <div class="size-10 rounded-lg bg-green-700/30 flex items-center justify-center text-green-300 flex-shrink-0"><span class="material-symbols-outlined fill-1">verified_user</span></div>
-                                <div class="flex-1"><h3 class="text-white font-bold text-base">Critical Security Alert</h3><p class="text-slate-300 text-sm mt-0.5">No critical security alerts at this time. All clear.</p></div>
-                                <button type="button" onclick="openModal('activeAlerts')" class="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-bold rounded-lg transition-colors backdrop-blur-sm flex-shrink-0"><span class="material-symbols-outlined text-[18px]">shield</span> View All Alerts</button>
+                                <div class="size-10 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 flex-shrink-0"><span class="material-symbols-outlined fill-1">verified_user</span></div>
+                                <div class="flex-1"><h3 class="text-slate-900 dark:text-white font-bold text-base">No Critical Security Alerts</h3><p class="text-slate-500 text-sm mt-0.5">All clear at this time.</p></div>
+                                <button type="button" onclick="openModal('activeAlerts')" class="flex items-center gap-1.5 px-4 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold rounded-lg transition-colors flex-shrink-0"><span class="material-symbols-outlined text-[18px]">shield</span> View All Alerts</button>
                             </div>
                         </div>
                     </div>
                 <?php elseif ($wid === 'access-denied'): ?>
                     <!-- Access Denied Widget -->
-                    <div onclick="openModal('accessDenied')" class="bg-gradient-to-br from-red-800 to-red-900 rounded-xl p-6 border border-red-700 shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow cursor-pointer h-full">
-                        <div class="absolute top-3 right-3"><span class="px-2 py-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full">Access Denied</span></div>
-                        <p class="text-4xl font-black text-white mb-1" id="dash-widget-access-denied"><?= $accessDeniedCount ?></p>
-                        <p class="text-red-100 font-semibold text-sm">Access Denied Incidents</p>
-                        <p class="text-red-300 text-xs mt-1">Acknowledged — last 24 hours</p>
-                        <div class="flex items-center gap-1 mt-3 text-red-200 text-xs font-medium group-hover:text-white transition-colors"><span class="material-symbols-outlined text-[14px]">arrow_forward</span> View all incidents</div>
+                    <div onclick="openModal('accessDenied')" class="bg-surface-light dark:bg-surface-dark rounded-xl p-5 border border-slate-200 dark:border-slate-700 border-t-4 border-t-red-500 shadow-sm group hover:shadow-md transition cursor-pointer h-full flex items-center gap-4">
+                        <div class="size-12 rounded-xl bg-red-50 dark:bg-red-900/30 flex items-center justify-center text-red-600 flex-shrink-0"><span class="material-symbols-outlined fill-1">block</span></div>
+                        <div class="flex-1 min-w-0"><p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Access Denied Incidents</p><p class="text-xs text-slate-400">Acknowledged — last 24 hours</p></div>
+                        <p class="text-3xl font-bold text-red-600" id="dash-widget-access-denied"><?= $accessDeniedCount ?></p>
+                        <span class="material-symbols-outlined text-slate-300 group-hover:text-red-500 transition-colors">chevron_right</span>
                     </div>
                 <?php elseif ($wid === 'overstay-alerts'): ?>
                     <!-- Overstay Alerts Widget -->
-                    <div onclick="openModal('overstay')" class="bg-gradient-to-br from-amber-700 to-amber-800 rounded-xl p-6 border border-amber-600 shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow cursor-pointer h-full">
-                        <div class="absolute top-3 right-3"><span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded-full">Overstay</span></div>
-                        <p class="text-4xl font-black text-white mb-1" id="dash-widget-overstay"><?= $overstayCount ?></p>
-                        <p class="text-amber-100 font-semibold text-sm">Visitor Overstay Alerts</p>
-                        <p class="text-amber-300 text-xs mt-1">Active alerts</p>
-                        <div class="flex items-center gap-1 mt-3 text-amber-200 text-xs font-medium group-hover:text-white transition-colors"><span class="material-symbols-outlined text-[14px]">arrow_forward</span> View all alerts</div>
+                    <div onclick="openModal('overstay')" class="bg-surface-light dark:bg-surface-dark rounded-xl p-5 border border-slate-200 dark:border-slate-700 border-t-4 border-t-amber-500 shadow-sm group hover:shadow-md transition cursor-pointer h-full flex items-center gap-4">
+                        <div class="size-12 rounded-xl bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center text-amber-600 flex-shrink-0"><span class="material-symbols-outlined fill-1">schedule</span></div>
+                        <div class="flex-1 min-w-0"><p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Visitor Overstay Alerts</p><p class="text-xs text-slate-400">Active alerts</p></div>
+                        <p class="text-3xl font-bold text-amber-600" id="dash-widget-overstay"><?= $overstayCount ?></p>
+                        <span class="material-symbols-outlined text-slate-300 group-hover:text-amber-500 transition-colors">chevron_right</span>
                     </div>
                 <?php elseif ($wid === 'stat-expected'): ?>
                     <!-- Expected Today -->
                     <div onclick="openModal('expectedToday')" class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col gap-4 relative overflow-hidden group cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-800 hover:ring-1 hover:ring-indigo-100 dark:hover:ring-indigo-900/50 transition-all h-full">
-                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><span class="material-symbols-outlined text-6xl text-slate-900 dark:text-white">calendar_today</span></div>
                         <div class="size-10 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400"><span class="material-symbols-outlined">calendar_month</span></div>
                         <div>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Expected Today</p>
@@ -341,7 +336,6 @@
                 <?php elseif ($wid === 'stat-onsite'): ?>
                     <!-- Currently On-Site Stat -->
                     <div onclick="openModal('onSite')" class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col gap-4 relative overflow-hidden group cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 hover:ring-1 hover:ring-primary/10 transition-all h-full">
-                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><span class="material-symbols-outlined text-6xl text-primary">group</span></div>
                         <div class="size-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><span class="material-symbols-outlined fill-1">check_circle</span></div>
                         <div>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Currently On-Site</p>
@@ -351,7 +345,6 @@
                 <?php elseif ($wid === 'stat-checkedout'): ?>
                     <!-- Checked Out Stat -->
                     <div onclick="openModal('checkedOut')" class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col gap-4 relative overflow-hidden group cursor-pointer hover:border-slate-400 dark:hover:border-slate-600 hover:ring-1 hover:ring-slate-200 dark:hover:ring-slate-700/50 transition-all h-full">
-                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><span class="material-symbols-outlined text-6xl text-slate-900 dark:text-white">logout</span></div>
                         <div class="size-10 rounded-lg bg-slate-100 dark:bg-slate-700/50 flex items-center justify-center text-slate-600 dark:text-slate-400"><span class="material-symbols-outlined">logout</span></div>
                         <div><p class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Checked Out</p><p class="text-3xl font-bold text-slate-900 dark:text-white"><?= $stats['checkedOut'] ?></p></div>
                     </div>
@@ -359,7 +352,6 @@
                 <?php elseif ($wid === 'vendor-summary'): ?>
                 <!-- Vendor Passes Widget -->
                 <div onclick="window.location.href='<?= base_url('vendors') ?>'" class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col gap-4 relative overflow-hidden group cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 hover:ring-1 hover:ring-primary/10 transition-all h-full">
-                    <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><span class="material-symbols-outlined text-6xl text-primary">local_shipping</span></div>
                     <div class="size-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><span class="material-symbols-outlined">local_shipping</span></div>
                     <div>
                         <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Vendor Passes</p>
@@ -377,7 +369,6 @@
                 <?php elseif ($wid === 'stat-alerts'): ?>
                     <!-- Security Alerts Stat -->
                     <div onclick="openModal('activeAlerts')" class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col gap-4 relative overflow-hidden group cursor-pointer hover:border-red-300 dark:hover:border-red-800 transition-colors h-full">
-                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><span class="material-symbols-outlined text-6xl text-slate-900 dark:text-white">shield</span></div>
                         <div class="size-10 rounded-lg bg-red-50 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400"><span class="material-symbols-outlined fill-1">shield</span></div>
                         <div><p class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Total Security Alerts</p><p class="text-3xl font-bold text-slate-900 dark:text-white" id="dash-widget-active-alerts"><?= $activeSecurityAlertCount ?></p></div>
                     </div>
@@ -419,7 +410,6 @@
                 <?php elseif ($wid === 'vendor-summary'): ?>
                     <!-- Vendor Passes Widget -->
                     <div onclick="window.location.href='<?= base_url('vendors') ?>'" class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col gap-4 relative overflow-hidden group cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 hover:ring-1 hover:ring-primary/10 transition-all h-full">
-                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><span class="material-symbols-outlined text-6xl text-primary">local_shipping</span></div>
                         <div class="size-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><span class="material-symbols-outlined">local_shipping</span></div>
                         <div>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Vendor Passes</p>
@@ -462,7 +452,7 @@
                     <div class="bg-surface-light dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 flex flex-col h-full">
                         <div class="flex justify-between items-center mb-4">
                             <div><h3 class="text-base font-bold text-slate-900 dark:text-white">Recent Activity</h3><p class="text-xs text-slate-400 mt-0.5">All system events from the last 7 days</p></div>
-                            <button onclick="openModal('recentActivity')" class="text-xs font-medium text-primary hover:text-primary-dark">View All</button>
+                            <button onclick="openModal('recentActivity')" class="text-xs font-medium text-primary hover:text-primary-dark whitespace-nowrap flex-shrink-0 ml-2">View All</button>
                         </div>
                         <div class="flex flex-wrap gap-x-3 gap-y-1 mb-4">
                             <span class="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400"><span class="size-2 rounded-full bg-amber-400 inline-block"></span>Created</span>
@@ -545,12 +535,12 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                                <th class="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Visitor Name</th>
-                                <th class="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Company</th>
-                                <th class="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Date & Time</th>
-                                <th class="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Host</th>
-                                <th class="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
-                                <th class="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Actions</th>
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Visitor Name</th>
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Company</th>
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Date & Time</th>
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Host</th>
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="visitors-table-body" class="divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-surface-dark">
@@ -567,7 +557,7 @@
                                 }
                             ?>
                             <tr data-visitor-status="<?= $statusToken ?>" data-invitation-id="<?= $visitor['id'] ?>" data-company="<?= esc(strtolower($visitor['company'])) ?>" data-date="<?= esc($visitor['date_raw']) ?>" class="visitor-row group hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     <div class="flex items-center gap-3">
                                         <?php if ($visitor['hasImage']): ?>
                                         <div class="size-9 rounded-full bg-cover bg-center" style="background-image: url('<?= $visitor['image'] ?>');"></div>
@@ -582,10 +572,10 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300"><?= esc($visitor['company']) ?></td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300"><?= esc($visitor['time']) ?></td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300 uppercase"><?= esc($visitor['host']) ?></td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300"><?= esc($visitor['company']) ?></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300"><?= esc($visitor['time']) ?></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300 uppercase"><?= esc($visitor['host']) ?></td>
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     <?php
                                     $statusClasses = [
                                         'green' => 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800 bg-green-500',
@@ -599,7 +589,7 @@
                                         <?= esc($visitor['status']) ?>
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-right">
+                                <td class="px-4 py-3 whitespace-nowrap text-right">
                                     <?php if ($visitor['status'] === 'On-Site'): ?>
                                     <button onclick="dashboardViewVisitor(this)" class="text-slate-400 hover:text-primary transition-colors p-1" title="View Details">
                                         <span class="material-symbols-outlined text-[20px]">visibility</span>
@@ -636,47 +626,26 @@
                 </div>
             </div><!-- /visitors-table outer -->
                 <?php elseif ($wid === 'onsite-table'): ?>
-                    <!-- Currently On-Site Table -->
-                    <div class="bg-surface-light dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-                        <div class="flex items-center justify-between p-6 pb-4">
-                            <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-primary fill-1">group</span>
-                                <h3 class="text-base font-bold text-slate-900 dark:text-white">Currently On-Site</h3>
-                                <span class="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded-full font-bold"><?= $onSiteVisitorCount ?></span>
-                            </div>
-                            <div class="relative">
-                                <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">search</span>
-                                <input class="h-8 pl-8 pr-3 text-xs bg-slate-100 dark:bg-slate-800 border-none rounded-full focus:ring-1 focus:ring-primary text-slate-900 dark:text-white placeholder-slate-400 w-40" placeholder="Search visitors..." type="text" id="onsite-search"/>
-                            </div>
+                    <!-- Currently On-Site: a compact card (the full list opens in the drill-down, like the cards above) -->
+                    <?php $onSitePeek = array_slice($onSiteVisitors ?? [], 0, 6); ?>
+                    <div onclick="openModal('onSite')" class="bg-surface-light dark:bg-surface-dark rounded-xl p-5 border border-slate-200 dark:border-slate-700 border-t-4 border-t-primary shadow-sm group hover:shadow-md transition cursor-pointer flex flex-wrap items-center gap-4">
+                        <div class="size-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary flex-shrink-0"><span class="material-symbols-outlined fill-1">group</span></div>
+                        <div class="flex-1 min-w-[12rem]">
+                            <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Currently On-Site</p>
+                            <p class="text-xs text-slate-400"><?= $onSitePeek ? 'Latest: ' . esc(implode(', ', array_map(static fn($v) => ucwords(strtolower((string) $v['name'])), array_slice($onSitePeek, 0, 3)))) . (count($onSiteVisitors) > 3 ? ' and others' : '') : 'No visitors currently on-site' ?></p>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse" id="onsite-table">
-                                <thead>
-                                    <tr class="border-y border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                                        <th class="px-6 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Visitor Name</th>
-                                        <th class="px-6 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">IC Number</th>
-                                        <th class="px-6 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Date & Time</th>
-                                        <th class="px-6 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Last Door Entry</th>
-                                        <th class="px-6 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Host</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-surface-dark">
-                                    <?php if (empty($onSiteVisitors)): ?>
-                                    <tr><td colspan="5" class="px-6 py-8 text-center text-sm text-slate-400">No visitors currently on-site</td></tr>
-                                    <?php else: ?>
-                                    <?php foreach ($onSiteVisitors as $ov): ?>
-                                    <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                        <td class="px-6 py-3 whitespace-nowrap"><div class="flex items-center gap-2"><div class="size-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-[10px] font-bold"><?= strtoupper(substr($ov['name'], 0, 2)) ?></div><span class="text-sm font-medium text-slate-900 dark:text-white"><?= esc($ov['name']) ?></span></div></td>
-                                        <td class="px-6 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300"><?= esc(mask_ic_passport($ov['ic_number'])) ?></td>
-                                        <td class="px-6 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300"><?= esc($ov['check_in_time']) ?></td>
-                                        <td class="px-6 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300"><?= esc($ov['last_door_entry']) ?></td>
-                                        <td class="px-6 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300 uppercase"><?= esc($ov['host']) ?></td>
-                                    </tr>
-                                    <?php endforeach; ?>
-                                    <?php endif; ?>
-                                </tbody>
-                            </table>
+                        <?php if ($onSitePeek): ?>
+                        <div class="hidden sm:flex -space-x-2">
+                            <?php foreach ($onSitePeek as $ov): ?>
+                                <span title="<?= esc($ov['name']) ?>" class="size-8 rounded-full ring-2 ring-white dark:ring-slate-800 bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center"><?= esc(strtoupper(mb_substr(trim((string) $ov['name']), 0, 2))) ?></span>
+                            <?php endforeach; ?>
+                            <?php if ($onSiteVisitorCount > count($onSitePeek)): ?>
+                                <span class="size-8 rounded-full ring-2 ring-white dark:ring-slate-800 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold flex items-center justify-center">+<?= (int) $onSiteVisitorCount - count($onSitePeek) ?></span>
+                            <?php endif; ?>
                         </div>
+                        <?php endif; ?>
+                        <p class="text-3xl font-bold text-primary"><?= (int) $onSiteVisitorCount ?></p>
+                        <span class="flex items-center gap-1 text-xs font-semibold text-primary">View list <span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors">chevron_right</span></span>
                     </div>
                 <?php elseif ($wid === 'traffic-analytics'): ?>
                     <!-- Visitor Traffic Analytics -->
@@ -1349,23 +1318,23 @@ function buildCriticalAlertCardHtml(a) {
     const sev = esc((String(a.severity || '')).charAt(0).toUpperCase() + String(a.severity || '').slice(1));
     const n = criticalAlertQueue.length;
     const queueLine = n > 1
-        ? '<p class="text-red-300/90 text-xs font-medium mt-2">' + esc('1 of ' + n + ' — acknowledge to review the next alert') + '</p>'
+        ? '<p class="text-red-500 text-xs font-medium mt-2">' + esc('1 of ' + n + ' — acknowledge to review the next alert') + '</p>'
         : '';
     let inner = '<div class="flex items-start gap-4 flex-1 min-w-0">';
-    inner += '<div class="size-10 rounded-lg bg-red-700/50 flex items-center justify-center text-red-200 flex-shrink-0 mt-0.5"><span class="material-symbols-outlined fill-1">warning</span></div>';
+    inner += '<div class="size-10 rounded-lg bg-red-600 flex items-center justify-center text-white flex-shrink-0 mt-0.5"><span class="material-symbols-outlined fill-1">warning</span></div>';
     inner += '<div class="flex-1 min-w-0"><div class="flex items-center gap-3 mb-1.5 flex-wrap">';
-    inner += '<h3 class="text-white font-bold text-base">Critical Security Alert</h3>';
+    inner += '<h3 class="text-red-700 dark:text-red-300 font-bold text-base">Critical Security Alert</h3>';
     inner += '<span class="px-2 py-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full uppercase tracking-wider">' + sev + '</span></div>';
     inner += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-1 text-sm mb-2">';
-    inner += '<div><span class="text-red-300 font-medium">INCIDENT TYPE</span><p class="text-white font-semibold break-words">' + esc(a.incident_type) + '</p></div>';
-    inner += '<div><span class="text-red-300 font-medium">LOCATION</span><p class="text-white font-semibold break-words">' + esc(a.location) + '</p></div>';
-    inner += '<div><span class="text-red-300 font-medium">TIME</span><p class="text-white font-semibold break-words">' + esc(a.time) + '</p></div></div>';
-    if (a.description) inner += '<p class="text-red-200 text-sm break-words">' + esc(a.description) + '</p>';
+    inner += '<div><span class="text-red-500 text-xs font-semibold">INCIDENT TYPE</span><p class="text-slate-900 dark:text-white font-semibold break-words">' + esc(a.incident_type) + '</p></div>';
+    inner += '<div><span class="text-red-500 text-xs font-semibold">LOCATION</span><p class="text-slate-900 dark:text-white font-semibold break-words">' + esc(a.location) + '</p></div>';
+    inner += '<div><span class="text-red-500 text-xs font-semibold">TIME</span><p class="text-slate-900 dark:text-white font-semibold break-words">' + esc(a.time) + '</p></div></div>';
+    if (a.description) inner += '<p class="text-slate-600 dark:text-slate-300 text-sm break-words">' + esc(a.description) + '</p>';
     inner += queueLine + '</div></div>';
     inner += '<div class="flex items-center gap-2 flex-shrink-0">';
     inner += '<button type="button" onclick="openAlertFromBanner(' + Number(a.id) + ')" class="flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-500 border border-red-500 text-white text-sm font-bold rounded-lg transition-colors">';
     inner += '<span class="material-symbols-outlined text-[18px]">visibility</span> View Incident</button>';
-    inner += '<button type="button" onclick="acknowledgeAlert(' + Number(a.id) + ')" class="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-bold rounded-lg transition-colors backdrop-blur-sm">';
+    inner += '<button type="button" onclick="acknowledgeAlert(' + Number(a.id) + ')" class="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg transition-colors">';
     inner += '<span class="material-symbols-outlined text-[18px]">check</span> Acknowledge</button></div>';
     return inner;
 }

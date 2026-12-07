@@ -54,7 +54,7 @@
             </div>
             <?php endif; ?>
 
-            <form action="<?= base_url('blacklist/entry/store') ?>" method="POST">
+            <form action="<?= base_url('blacklist/entry/store') ?>" method="POST" data-limit-table="blacklist">
                 <?= csrf_field() ?>
 
                 <!-- Hidden fields -->

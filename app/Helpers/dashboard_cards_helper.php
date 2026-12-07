@@ -62,6 +62,17 @@ if (! function_exists('dash_card_registry')) {
                     'assistant'      => ['label' => 'Analytics Assistant', 'group' => 'Assistant'],
                 ],
             ],
+            'twp' => [
+                'title' => 'Temporary Work Pass Dashboard',
+                'cards' => [
+                    'kpi_movement'  => ['label' => 'Check In / Check Out / Denied / Avg time', 'group' => 'Number tiles'],
+                    'kpi_now'       => ['label' => 'In Premise / Near Out Of Window / Out Of Window', 'group' => 'Number tiles'],
+                    'chart_checkin' => ['label' => 'Check In by hour / day', 'group' => 'Charts'],
+                    'chart_status'  => ['label' => 'In Premise Status', 'group' => 'Charts'],
+                    'list_location' => ['label' => 'By Location', 'group' => 'Lists'],
+                    'list_inside'   => ['label' => 'Currently In Premise', 'group' => 'Lists'],
+                ],
+            ],
         ];
     }
 }

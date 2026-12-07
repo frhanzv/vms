@@ -106,7 +106,7 @@ php spark rfid:listen
 
 Or use the batch file:
 ```bash
-start_rfid_listener_single.bat
+scripts/start_rfid_listener_single.bat
 ```
 
 ### Multi-Reader Mode (Recommended)
@@ -119,7 +119,7 @@ php spark rfid:listen-all
 
 Or use the batch file:
 ```bash
-start_rfid_listener.bat
+scripts/start_rfid_listener.bat
 ```
 
 ### What Happens When a Card is Scanned?

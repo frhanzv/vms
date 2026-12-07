@@ -25,6 +25,12 @@ $routes->get('vendor-pass-qr/(:any)', 'VendorPassQr::show/$1');
 $routes->get('register', 'Auth::register');
 $routes->post('register/search-company', 'Auth::searchCompany');
 $routes->post('register', 'Auth::doRegister');
+// KPK login page "Temporary Work Pass": apply and pay without an account
+$routes->get('twp-request', 'TwpPublic::form');
+$routes->post('twp-request', 'TwpPublic::submit');
+$routes->get('twp-request/done/(:num)/(:alphanum)', 'TwpPublic::done/$1/$2');
+$routes->get('twp-request/pay/(:num)/(:alphanum)', 'TwpPublic::pay/$1/$2');
+$routes->get('twp-request/return/(:num)/(:alphanum)', 'TwpPublic::payReturn/$1/$2');
 $routes->get('activate/(:segment)', 'Auth::activate/$1');
 $routes->get('forgot-password', 'Auth::forgotPassword');
 $routes->post('forgot-password', 'Auth::doForgotPassword');
@@ -695,6 +701,8 @@ $routes->group('blacklist', ['filter' => [$plusOfficer, 'client_feature:blacklis
     $routes->get('closedlist', 'BlacklistClosedList::index');
     $routes->get('closedlist/export', 'BlacklistClosedList::export');
     $routes->get('closedlist/view/(:num)', 'BlacklistClosedList::view/$1');
+    $routes->get('company', 'BlacklistCompany::index');
+    $routes->get('company/search', 'BlacklistCompany::search');
 });
 
 // ===========================
@@ -706,6 +714,8 @@ $routes->group('blacklist', ['filter' => [$superadmins, 'client_feature:blacklis
     $routes->get('entry/proceed', 'BlacklistEntry::proceed');
     $routes->post('entry/store', 'BlacklistEntry::store');
     $routes->post('closedlist/release/(:num)', 'BlacklistClosedList::release/$1');
+    $routes->post('company/store', 'BlacklistCompany::store');
+    $routes->post('company/release/(:num)', 'BlacklistCompany::release/$1');
 });
 
 // ===========================

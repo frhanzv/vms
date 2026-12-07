@@ -724,7 +724,8 @@ class RFID extends ResourceController
 
     protected function handleStaffCard(array $card, ?int $laneId, string $location): ?array
     {
-        $result = \App\Libraries\StaffGate::scan(\Config\Database::connect(), $card, $laneId);
+        $result = \App\Libraries\StaffGate::scan(\Config\Database::connect(), $card, $laneId)
+            ?? \App\Libraries\VendorGate::scan(\Config\Database::connect(), $card, $laneId); // vendor pass card at a lane reader
         if ($result === null) {
             return null;
         }

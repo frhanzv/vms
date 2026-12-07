@@ -92,8 +92,8 @@ class VendorClosedList extends BaseController
             ->getResultArray();
 
         $rowOffset = ($page - 1) * $perPage;
-        helper('access');
-        $mayRenew   = has_access('vendor_pass_list', 'edit');
+        helper(['access', 'vendor_company']);
+        $mayRenew   = is_vendor_admin();
         $closedList = [];
         foreach ($rows as $index => $row) {
             $closedList[] = [

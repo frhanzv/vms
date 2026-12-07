@@ -81,7 +81,7 @@
                 </div>
             <?php endif; ?>
 
-            <form action="<?= base_url($formAction ?? 'vendors/vendorpassrequest/store') ?>" method="post" enctype="multipart/form-data" class="space-y-8">
+            <form action="<?= base_url($formAction ?? 'vendors/vendorpassrequest/store') ?>" method="post" data-limit-table="vendors" enctype="multipart/form-data" class="space-y-8">
                 <?= csrf_field() ?>
                 <?php
                     $s   = $vendor ?? [];

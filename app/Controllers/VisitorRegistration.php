@@ -648,7 +648,7 @@ class VisitorRegistration extends BaseController
         try {
             // Use Google Cloud Vision OCR Python script for better accuracy
             $pythonPath = str_replace('/', DIRECTORY_SEPARATOR, ROOTPATH . '.venv/Scripts/python.exe');
-            $scriptPath = str_replace('/', DIRECTORY_SEPARATOR, ROOTPATH . 'ocr_mykad.py');
+            $scriptPath = str_replace('/', DIRECTORY_SEPARATOR, ROOTPATH . 'scripts/ocr_mykad.py');
             $credentialsPath = str_replace('/', DIRECTORY_SEPARATOR, ROOTPATH . 'credentials/vms-mykad-ocr-95e79619df8e.json');
             
             // Check if Python and script exist

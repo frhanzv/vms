@@ -126,7 +126,7 @@ $st = $stages;
                     ]],
                 ]; ?>
             <!-- Summary (KPK getVendorForDashboard) -->
-            <section style="order: <?= dash_card_pos('vendor', 'summary') ?>" aria-label="Summary" class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <section style="order: <?= dash_card_pos('vendor', 'summary') ?>" data-dc="summary" aria-label="Summary" class="grid grid-cols-1 gap-4 xl:grid-cols-3">
                 <?php foreach ($groups as [$gTitle, $tone, $tiles]): ?>
                 <div class="rounded-2xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"><?= esc($gTitle) ?></h3>
@@ -149,7 +149,7 @@ $st = $stages;
             <!-- By location + gate activity (KPK: chart, then Near Out Of Window / Check IN / Check Out / Out Of Window) -->
             <section class="grid grid-cols-1 gap-6 xl:grid-cols-3" style="order: <?= min(dash_card_pos('vendor', 'chart_location'), dash_card_pos('vendor', 'gate_summary')) ?>">
                 <?php if (dash_card('vendor', 'chart_location')): ?>
-                <div class="rounded-2xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark <?= dash_card('vendor', 'gate_summary') && ! empty($gate['available']) ? 'xl:col-span-2' : 'xl:col-span-3' ?>">
+                <div data-dc="chart_location" class="rounded-2xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark <?= dash_card('vendor', 'gate_summary') && ! empty($gate['available']) ? 'xl:col-span-2' : 'xl:col-span-3' ?>">
                     <h3 class="text-base font-bold">By Location</h3>
                     <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Passes by location access</p>
                     <?php
@@ -162,7 +162,7 @@ $st = $stages;
                 </div>
                 <?php endif; ?>
                 <?php if (dash_card('vendor', 'gate_summary') && ! empty($gate['available'])): ?>
-                <div aria-label="Gate activity" class="grid grid-cols-2 gap-4 content-start <?= dash_card('vendor', 'chart_location') ? '' : 'xl:col-span-3 xl:grid-cols-4' ?>">
+                <div data-dc="gate_summary" aria-label="Gate activity" class="grid grid-cols-2 gap-4 content-start <?= dash_card('vendor', 'chart_location') ? '' : 'xl:col-span-3 xl:grid-cols-4' ?>">
                     <?php foreach ([
                         ['Near Out Of Window',   $gate['nearOutOfWindow'], 'hourglass_top', 'amber',   'gate_near'],
                         ['Total Check IN',       $gate['checkIn'],         'login',         'emerald', 'gate_in'],
@@ -221,22 +221,22 @@ $st = $stages;
 
             <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key numbers">
                 <?php if (dash_card('vendor', 'kpi_total')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_total') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_total') ?>" data-dc="kpi_total">
                 <?= dash_stat('Total applications', $total, 'All time', 'groups', 'info', null, 'kpi_total') ?>
                 </div>
                 <?php endif; ?>
                 <?php if (dash_card('vendor', 'kpi_active')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_active') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_active') ?>" data-dc="kpi_active">
                 <?= dash_stat('Active passes', $activePasses, $expired . ' expired', 'badge', 'good', null, 'kpi_active') ?>
                 </div>
                 <?php endif; ?>
                 <?php if (dash_card('vendor', 'kpi_expiring')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_expiring') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_expiring') ?>" data-dc="kpi_expiring">
                 <?= dash_stat('Expiring ≤ 30 days', $expiring, 'Active passes', 'event_upcoming', $expiring > 0 ? 'warn' : 'neutral', null, 'kpi_expiring') ?>
                 </div>
                 <?php endif; ?>
                 <?php if (dash_card('vendor', 'kpi_awaiting')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_awaiting') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'kpi_awaiting') ?>" data-dc="kpi_awaiting">
                 <?= dash_stat($isVendorAccount ? 'Awaiting KPK' : 'Awaiting approval', $st['Pending'], $isVendorAccount ? ($st['Rejected'] . ' rejected · ' . $st['Draft'] . ' draft') : ($st['Rejected'] . ' rejected'), 'schedule', $st['Pending'] > 0 ? 'warn' : 'neutral', null, 'kpi_awaiting') ?>
                 </div>
                 <?php endif; ?>
@@ -244,7 +244,7 @@ $st = $stages;
 
             <section class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <?php if (dash_card('vendor', 'chart_monthly')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'chart_monthly') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'chart_monthly') ?>" data-dc="chart_monthly">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-1 text-sm font-bold">Applications per month</h3>
                     <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">Last 6 months</p>
@@ -254,7 +254,7 @@ $st = $stages;
                 <?php endif; ?>
 
                 <?php if (dash_card('vendor', 'chart_worker_type')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'chart_worker_type') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'chart_worker_type') ?>" data-dc="chart_worker_type">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-4 text-sm font-bold">Worker type</h3>
                     <?php
@@ -270,7 +270,7 @@ $st = $stages;
 
                 <?php if (! $isVendorAccount): ?>
                 <?php if (dash_card('vendor', 'chart_companies')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'chart_companies') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('vendor', 'chart_companies') ?>" data-dc="chart_companies">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-1 text-sm font-bold">Top vendor companies</h3>
                     <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">By number of applications</p>

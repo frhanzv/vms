@@ -74,7 +74,7 @@ $isFieldEnabled = static function (string $field) use ($formConfig): bool {
                 </div>
             </div>
 
-<form action="<?= base_url('invitations/store') ?>" method="post">
+<form action="<?= base_url('invitations/store') ?>" method="post" data-limit-table="invitations,invitation_visitors">
 <?= csrf_field() ?>
 
 <!-- Display Success/Error Messages -->

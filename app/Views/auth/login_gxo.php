@@ -217,6 +217,7 @@ $loginButtonText = $lp['login_button_text'] ?? 'Sign In';
                     </form>
 
                     <div class="mt-4 text-sm font-medium text-slate-600">
+                        Temporary worker? <a href="<?= base_url('twp-request') ?>" class="font-semibold text-[#ff3d0b] hover:text-[#d93108]">Apply for a Temporary Work Pass</a><br>
                         Vendor company? <a href="<?= base_url('register') ?>" class="font-semibold text-[#ff3d0b] hover:text-[#d93108]">Register your company</a>
                     </div>
 

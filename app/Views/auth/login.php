@@ -145,6 +145,9 @@
                     <?= esc($lp['contact_prompt'] ?? "Don't have an account?") ?> <a class="font-semibold text-primary hover:text-blue-600 underline decoration-transparent hover:decoration-current transition-all" href="#"><?= esc($lp['contact_link_text'] ?? 'Contact Administrator') ?></a>
                 </p>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Temporary worker? <a class="font-semibold text-primary hover:text-blue-600 underline decoration-transparent hover:decoration-current transition-all" href="<?= base_url('twp-request') ?>">Apply for a Temporary Work Pass</a>
+                </p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
                     Vendor company? <a class="font-semibold text-primary hover:text-blue-600 underline decoration-transparent hover:decoration-current transition-all" href="<?= base_url('register') ?>">Register your company</a>
                 </p>
             </div>

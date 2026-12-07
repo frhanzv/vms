@@ -57,7 +57,7 @@
 
         <div id="searchMsg" class="hidden mb-6 p-4 rounded-lg text-sm"></div>
 
-        <form action="<?= base_url('register') ?>" method="post" class="bg-white dark:bg-[#1a2632] border border-slate-200 dark:border-slate-700 rounded-xl p-6 sm:p-8 flex flex-col gap-6">
+        <form action="<?= base_url('register') ?>" method="post" data-limit-table="companies,users" class="bg-white dark:bg-[#1a2632] border border-slate-200 dark:border-slate-700 rounded-xl p-6 sm:p-8 flex flex-col gap-6">
             <?= csrf_field() ?>
 
             <!-- Company lookup -->

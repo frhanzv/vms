@@ -3,7 +3,7 @@
  * KPK dashboard-twp, in the VMS dashboard look (same page frame, tiles and charts as the Vendor dashboard).
  * Data: Controllers\Twp::dashboard().
  */
-helper(['dashboard_chart']);
+helper(['dashboard_chart', 'dashboard_cards']);
 $dt      = static fn($v) => $v ? date('d M Y, H:i', strtotime((string) $v)) : '-';
 $report  = static fn(string $tab = '') => base_url('twp/report') . '?' . http_build_query(array_filter(['tab' => $tab, 'date_from' => $from, 'date_to' => $to]));
 $inPrem  = (int) ($sum['in_premise'] ?? 0);
@@ -51,11 +51,14 @@ $period  = $from === $to ? date('d M Y', strtotime($from)) : date('d M Y', strto
                 <h2 class="text-lg font-bold leading-tight text-slate-900 dark:text-white">Temporary Work Pass Dashboard</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Today, <?= esc(date('l, d F Y')) ?></p>
             </div>
+            <div class="flex items-center gap-2">
+            <?= view('partials/dashboard_customize', ['dash' => 'twp']) ?>
             <?php helper('access'); if (has_access('twp', 'request_list')): ?>
             <a href="<?= base_url('twp/requests') ?>" class="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary-dark">
                 <span class="material-symbols-outlined text-[20px]">list_alt</span>Request List
             </a>
             <?php endif; ?>
+            </div>
         </header>
 
         <div class="viz-root flex-1 overflow-y-auto p-8">
@@ -72,29 +75,42 @@ $period  = $from === $to ? date('d M Y', strtotime($from)) : date('d M Y', strto
                 <span class="ml-auto text-xs text-slate-400"><?= esc($period) ?> &middot; As at <?= esc(date('H:i')) ?></span>
             </form>
 
+            <?php if (! dash_card_any('twp')): ?>
+            <p class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No cards are switched on. Use <strong>Customize</strong> to show some.</p>
+            <?php endif; ?>
+
             <!-- Movement in the period -->
-            <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <?php if (dash_card('twp', 'kpi_movement')): ?>
+            <section style="order: <?= dash_card_pos('twp', 'kpi_movement') ?>" data-dc="kpi_movement" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <?= dash_stat('Total Check In', (int) ($sum['checked_in'] ?? 0), 'Workers who entered', 'login', 'good', $report()) ?>
                 <?= dash_stat('Total Check Out', (int) ($sum['checked_out'] ?? 0), 'Workers who left', 'logout', 'info', $report()) ?>
                 <?= dash_stat('Denied Entry', (int) ($sum['denied'] ?? 0), 'Taps refused at the gate', 'block', 'bad') ?>
                 <?= dash_stat('Average Time In Location', $sum['avg_hours'] !== null ? $sum['avg_hours'] . ' hrs' : '-', 'Of workers who checked out', 'timer', 'neutral') ?>
             </section>
 
+            <?php endif; ?>
+
             <!-- Right now -->
-            <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <?php if (dash_card('twp', 'kpi_now')): ?>
+            <section style="order: <?= dash_card_pos('twp', 'kpi_now') ?>" data-dc="kpi_now" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <?= dash_stat('In Premise', $inPrem, 'Inside right now', 'groups', 'info', $report('premise')) ?>
                 <?= dash_stat('Near Out Of Window', $near, 'Pass ends within ' . \App\Libraries\TwpGate::NEAR_MINUTES . ' min', 'schedule', 'warn', $report('premise')) ?>
                 <?= dash_stat('Out Of Window', $oow, 'Still inside after the pass ended', 'warning', 'bad', $report('oow')) ?>
             </section>
 
+            <?php endif; ?>
+
             <!-- Charts -->
-            <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <div class="rounded-xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark lg:col-span-2">
+            <section style="order: <?= min(dash_card_pos('twp', 'chart_checkin'), dash_card_pos('twp', 'chart_status')) ?>" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <?php if (dash_card('twp', 'chart_checkin')): ?>
+                <div style="order: <?= dash_card_pos('twp', 'chart_checkin') ?>" data-dc="chart_checkin" class="rounded-xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark lg:col-span-2">
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Check In <?= $oneDay ? 'By Hour' : 'By Day' ?></h3>
                     <p class="mb-4 text-xs text-slate-500 dark:text-slate-400"><?= esc($period) ?></p>
                     <?= dash_columns($trend['labels'], $trend['values'], 'check-ins', 'Temporary work pass check-ins ' . ($oneDay ? 'by hour' : 'by day')) ?>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
+                <?php endif; ?>
+                <?php if (dash_card('twp', 'chart_status')): ?>
+                <div style="order: <?= dash_card_pos('twp', 'chart_status') ?>" data-dc="chart_status" class="rounded-xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">In Premise Status</h3>
                     <p class="mb-4 text-xs text-slate-500 dark:text-slate-400"><?= $inPrem ?> worker<?= $inPrem === 1 ? '' : 's' ?> inside now</p>
                     <?php
@@ -119,11 +135,13 @@ $period  = $from === $to ? date('d M Y', strtotime($from)) : date('d M Y', strto
                         </ul>
                     <?php endif; ?>
                 </div>
+                <?php endif; ?>
             </section>
 
-            <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <section style="order: <?= min(dash_card_pos('twp', 'list_location'), dash_card_pos('twp', 'list_inside')) ?>" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <!-- By location -->
-                <div class="rounded-xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
+                <?php if (dash_card('twp', 'list_location')): ?>
+                <div style="order: <?= dash_card_pos('twp', 'list_location') ?>" data-dc="list_location" class="rounded-xl border border-slate-200 bg-surface-light p-6 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">By Location</h3>
                     <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Workers inside now, per location</p>
                     <?= dash_hbars(array_map(static fn($l) => [
@@ -132,8 +150,11 @@ $period  = $from === $to ? date('d M Y', strtotime($from)) : date('d M Y', strto
                     ], $byLoc), 'inside', 'Workers inside per location') ?>
                 </div>
 
+                <?php endif; ?>
+
                 <!-- Currently in premise -->
-                <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface-light shadow-sm dark:border-slate-700 dark:bg-surface-dark lg:col-span-2">
+                <?php if (dash_card('twp', 'list_inside')): ?>
+                <div style="order: <?= dash_card_pos('twp', 'list_inside') ?>" data-dc="list_inside" class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface-light shadow-sm dark:border-slate-700 dark:bg-surface-dark lg:col-span-2">
                     <div class="flex items-center justify-between px-6 pt-6 pb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-900 dark:text-white">Currently In Premise</h3>
@@ -193,6 +214,7 @@ $period  = $from === $to ? date('d M Y', strtotime($from)) : date('d M Y', strto
                     </div>
                     <?php endif; ?>
                 </div>
+                <?php endif; ?>
             </section>
 
             </div>

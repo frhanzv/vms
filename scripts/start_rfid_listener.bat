@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0.."
 REM VMS RFID Listener Service
 REM This script starts the RFID listener for all configured readers
 

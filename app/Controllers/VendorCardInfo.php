@@ -22,7 +22,7 @@ class VendorCardInfo extends BaseController
     {
         $db      = \Config\Database::connect();
         $builder = $db->table('vendors')->where('id', (int) $id);
-        helper('vendor_client_scope');
+        helper(['vendor_client_scope', 'vendor_company']);
         vendor_client_scope($builder);
         return $builder->get()->getRowArray() ?: null;
     }
@@ -68,7 +68,7 @@ class VendorCardInfo extends BaseController
             'locationOptions'   => (new VendorLocationModel())->getOptionsForUser(true),
             'selectedLocations' => $selectedLocations,
             'canEdit'           => $canEditBase,
-            'renewState'        => \App\Libraries\VendorRenewal::rowState(\Config\Database::connect(), $vendor, (bool) $canEditBase),
+            'renewState'        => \App\Libraries\VendorRenewal::rowState(\Config\Database::connect(), $vendor, is_vendor_admin()),
             'canAddLicense'     => $canEditBase && $cfg('card_info_add_license_button'),
             'canEditLocation'   => $canEditBase && $cfg('card_info_edit_location_button'),
             'canUploadPhoto'    => $canEditBase && $cfg('card_info_upload_photo_button'),

@@ -44,13 +44,13 @@ class Twp extends BaseController
         return $this->{$method}(...$params);
     }
 
-    private function db()
+    protected function db()
     {
         return \Config\Database::connect();
     }
 
     /** 0 = platform superadmin (every client), otherwise the user's client. */
-    private function clientId(): int
+    protected function clientId(): int
     {
         helper(['role', 'feature']);
 
@@ -75,7 +75,7 @@ class Twp extends BaseController
     }
 
     /** The Location Access choices this client owns (KPK selectedLocation). */
-    private function locations(): array
+    protected function locations(): array
     {
         $b = $this->db()->table('locations')->select('location_access')->where('location_access IS NOT NULL', null, false)->orderBy('location_access');
         if (($c = $this->clientId()) > 0 && $this->db()->fieldExists('client_id', 'locations')) {
@@ -99,7 +99,7 @@ class Twp extends BaseController
      * Config > Payment Type (the client's own row, else the shared one), else the global TWP rates.
      * $companyId: the request's client (null = this user's client, 0 / none = shared rows only).
      */
-    private function rates(?int $companyId = null): array
+    protected function rates(?int $companyId = null): array
     {
         $cid = $companyId ?? $this->clientId();
 
@@ -140,7 +140,7 @@ class Twp extends BaseController
      * Check a New / Edit request form. Returns the errors, the request columns and the workers;
      * the same rules apply to both (KPK insertTemporaryWorkPass).
      */
-    private function readForm(array $p): array
+    protected function readForm(array $p, ?int $editId = null): array
     {
         $res = ($p['resident'] ?? '') === 'FOREIGNER' ? 'FOREIGNER' : 'LOCAL';
         $err = [];
@@ -158,6 +158,10 @@ class Twp extends BaseController
         if ($from && $to && $to <= $from) {
             $err[] = 'Date and Time Out must be after Date and Time In.';
         }
+        // KPK: a pass ends in the same month it starts
+        if ($from && $to && date('Y-m', $to) !== date('Y-m', $from)) {
+            $err[] = 'Date and Time Out must be in the same month as Date and Time In (by ' . date('d/m/Y', strtotime(date('Y-m-t', $from))) . ').';
+        }
         $locs = array_values(array_intersect($this->locations(), (array) ($p['locations'] ?? [])));
         if (! $locs) {
             $err[] = 'Choose at least one Location Of Work.';
@@ -174,6 +178,9 @@ class Twp extends BaseController
             if ($wid === '') {
                 $err[] = "Worker {$name}: " . ($wr === 'FOREIGNER' ? 'Passport Number' : 'IC Number') . ' is required.';
             }
+            if (trim((string) ($w['contact_no'] ?? '')) === '') {
+                $err[] = "Worker {$name}: Contact Number is required.";
+            }
             $workers[] = ['name' => mb_substr($name, 0, 200), 'resident' => $wr, 'ic_no' => $wr === 'LOCAL' ? $wid : null, 'passport_no' => $wr === 'FOREIGNER' ? $wid : null,
                 'contact_no' => trim((string) ($w['contact_no'] ?? '')) ?: null, 'vehicle_no' => strtoupper(trim((string) ($w['vehicle_no'] ?? ''))) ?: null];
         }
@@ -183,6 +190,12 @@ class Twp extends BaseController
         // KPK: the applicant and every worker are checked against the blacklist before saving
         if (! $err && TwpGate::blacklisted($this->db(), $idNo, ...array_map(static fn($w) => $w['ic_no'] ?? $w['passport_no'], $workers))) {
             $err[] = 'IC No or Passport No Blacklisted / Suspended.';
+        }
+        if (! $err && \App\Libraries\CompanyBlacklist::hit($this->db(), $p['company_reg_id'] ?? null, $p['company_name'] ?? null)) {
+            $err[] = \App\Libraries\CompanyBlacklist::message();
+        }
+        if (! $err && ($dup = $this->duplicateId($workers, $from, $to, $editId))) {
+            $err[] = "DUPLICATE REGISTRATION: {$dup} already has a Temporary Work Pass for these dates.";
         }
         if ($err) {
             return [$err, [], []];
@@ -199,7 +212,40 @@ class Twp extends BaseController
         return [[], $data, $workers];
     }
 
-    private function amountFor(array $workers, array $rates): float
+    /**
+     * KPK checkDuplicateTWP: a worker's IC / passport / vehicle no. that is already on a request
+     * (not Rejected) whose dates overlap. Returns the clashing number, or null.
+     */
+    protected function duplicateId(array $workers, int $from, int $to, ?int $editId): ?string
+    {
+        $ids = array_values(array_unique(array_filter(array_merge(array_column($workers, 'ic_no'), array_column($workers, 'passport_no'), array_column($workers, 'vehicle_no')))));
+        if (! $ids) {
+            return null;
+        }
+        $q = $this->db()->table('twp_workers w')->select('w.ic_no, w.passport_no, w.vehicle_no')
+            ->join('twp_requests r', 'r.id = w.request_id')
+            ->where('r.status <>', 'Rejected')
+            ->where('COALESCE(w.date_from, r.date_from) <=', date('Y-m-d H:i:s', $to))
+            ->where('COALESCE(w.date_to, r.date_to) >=', date('Y-m-d H:i:s', $from))
+            ->groupStart()->whereIn('w.ic_no', $ids)->orWhereIn('w.passport_no', $ids)->orWhereIn('w.vehicle_no', $ids)->groupEnd()
+            ->where($this->scoped(), null, false);
+        if ($editId) {
+            $q->where('r.id <>', $editId);
+        }
+        $hit = $q->get(1)->getRowArray();
+        if (! $hit) {
+            return null;
+        }
+        foreach (['ic_no', 'passport_no', 'vehicle_no'] as $k) {
+            if ($hit[$k] !== null && in_array($hit[$k], $ids, true)) {
+                return $hit[$k];
+            }
+        }
+
+        return null;
+    }
+
+    protected function amountFor(array $workers, array $rates): float
     {
         return $rates['worker'] * count($workers) + $rates['vehicle'] * count(array_filter(array_column($workers, 'vehicle_no')));
     }
@@ -280,7 +326,7 @@ class Twp extends BaseController
             return $this->back($r ? "twp/requests/{$r['id']}" : 'twp/requests', 'error', 'Only a Pending request that is not paid yet can be edited.');
         }
         $p = $this->request->getPost();
-        [$err, $data, $workers] = $this->readForm($p);
+        [$err, $data, $workers] = $this->readForm($p, (int) $r['id']);
         if ($err) {
             return $this->editView($r, $p, $err);
         }

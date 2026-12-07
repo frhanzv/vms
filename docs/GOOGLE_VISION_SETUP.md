@@ -111,7 +111,7 @@ google-vision-key.json
 Run the OCR script with a test MyKad image:
 
 ```bash
-python ocr_mykad.py path/to/mykad-image.jpg
+python scripts/ocr_mykad.py path/to/mykad-image.jpg
 ```
 
 If successful, you should see JSON output with the extracted text.

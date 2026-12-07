@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0.."
 REM VMS RFID Listener Service (Single Reader Mode)
 REM This script starts the RFID listener for a single reader
 

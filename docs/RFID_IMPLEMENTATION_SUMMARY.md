@@ -53,8 +53,8 @@ I've successfully implemented a complete RFID listener system for the VMS projec
 - Updated **`app/Config/Routes.php`** to add RFID API routes (no authentication required)
 
 ### 7. Batch Files
-- **`start_rfid_listener.bat`** - Easy start for multi-reader mode
-- **`start_rfid_listener_single.bat`** - Easy start for single reader mode
+- **`scripts/start_rfid_listener.bat`** - Easy start for multi-reader mode
+- **`scripts/start_rfid_listener_single.bat`** - Easy start for single reader mode
 
 ### 8. Documentation
 - **`RFID_SETUP.md`** - Complete setup and troubleshooting guide
@@ -89,13 +89,13 @@ I've successfully implemented a complete RFID listener system for the VMS projec
 **For multiple readers (recommended):**
 ```bash
 php spark rfid:listen-all
-# Or double-click: start_rfid_listener.bat
+# Or double-click: scripts/start_rfid_listener.bat
 ```
 
 **For single reader:**
 ```bash
 php spark rfid:listen
-# Or double-click: start_rfid_listener_single.bat
+# Or double-click: scripts/start_rfid_listener_single.bat
 ```
 
 ### Configure Reader:
@@ -130,7 +130,7 @@ curl http://localhost/vms/api/rfid/test-connection
 1. **Configure your RFID reader** IP address in `app/Config/RFIDReader.php`
 2. **Run the migration** (already done): `php spark migrate`
 3. **Test connection**: Visit `/api/rfid/test-connection`
-4. **Start listener**: Run `start_rfid_listener.bat`
+4. **Start listener**: Run `scripts/start_rfid_listener.bat`
 5. **Scan a card** and watch the console output
 6. **Check logs** in the database: `visitor_card_logs` table
 
@@ -143,8 +143,8 @@ curl http://localhost/vms/api/rfid/test-connection
 - `app/Controllers/RFID.php`
 - `app/Models/VisitorCardLogModel.php`
 - `app/Database/Migrations/2026-01-29-041540_AddRfidFieldsToLanes.php`
-- `start_rfid_listener.bat`
-- `start_rfid_listener_single.bat`
+- `scripts/start_rfid_listener.bat`
+- `scripts/start_rfid_listener_single.bat`
 - `RFID_SETUP.md`
 - `RFID_IMPLEMENTATION_SUMMARY.md`
 

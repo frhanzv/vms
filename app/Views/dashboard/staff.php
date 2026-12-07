@@ -70,22 +70,22 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
             <!-- KPIs -->
             <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key numbers">
                 <?php if (dash_card('staff', 'kpi_total')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_total') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_total') ?>" data-dc="kpi_total">
                 <?= dash_stat('Total staff', $total, $active . ' active', 'badge', 'info', $staffUrl()) ?>
                 </div>
                 <?php endif; ?>
                 <?php if (dash_card('staff', 'kpi_cards_active')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_cards_active') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_cards_active') ?>" data-dc="kpi_cards_active">
                 <?= dash_stat('Active pass cards', $cardsActive, $withoutCard . ' staff without a card', 'credit_card', 'good') ?>
                 </div>
                 <?php endif; ?>
                 <?php if (dash_card('staff', 'kpi_cards_expiring')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_cards_expiring') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_cards_expiring') ?>" data-dc="kpi_cards_expiring">
                 <?= dash_stat('Cards expiring ≤ 30 days', $cardsExpiring, $cardsExpired . ' already expired', 'event_upcoming', $cardsExpiring > 0 ? 'warn' : 'neutral') ?>
                 </div>
                 <?php endif; ?>
                 <?php if (dash_card('staff', 'kpi_docs_expiring')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_docs_expiring') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'kpi_docs_expiring') ?>" data-dc="kpi_docs_expiring">
                 <?= dash_stat('Documents expiring ≤ 30 days', $docsExpiring, 'Licences, permits and similar', 'description', $docsExpiring > 0 ? 'warn' : 'neutral') ?>
                 </div>
                 <?php endif; ?>
@@ -94,7 +94,7 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
             <!-- Charts -->
             <section class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <?php if (dash_card('staff', 'chart_status')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_status') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_status') ?>" data-dc="chart_status">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-4 text-sm font-bold">Staff by status</h3>
                     <?= dash_stacked([
@@ -107,7 +107,7 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
                 <?php endif; ?>
 
                 <?php if (dash_card('staff', 'chart_card_health')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_card_health') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_card_health') ?>" data-dc="chart_card_health">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-4 text-sm font-bold">Pass card health</h3>
                     <?= dash_hbars([
@@ -121,7 +121,7 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
                 <?php endif; ?>
 
                 <?php if (dash_card('staff', 'chart_monthly')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_monthly') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_monthly') ?>" data-dc="chart_monthly">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-1 text-sm font-bold">New staff per month</h3>
                     <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">Last 6 months</p>
@@ -131,7 +131,7 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
                 <?php endif; ?>
 
                 <?php if (dash_card('staff', 'chart_departments')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_departments') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'chart_departments') ?>" data-dc="chart_departments">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-4 text-sm font-bold">Top departments</h3>
                     <?php
@@ -149,7 +149,7 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
             <!-- Tables -->
             <section class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
                 <?php if (dash_card('staff', 'list_attention')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'list_attention') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'list_attention') ?>" data-dc="list_attention">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-3 text-sm font-bold">Needs attention</h3>
                     <?php if (empty($needsAttention)): ?>
@@ -170,7 +170,7 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
                 <?php endif; ?>
 
                 <?php if (dash_card('staff', 'list_expiring')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'list_expiring') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'list_expiring') ?>" data-dc="list_expiring">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-3 text-sm font-bold">Cards expiring soon</h3>
                     <?php if (empty($expiringCards)): ?>
@@ -191,7 +191,7 @@ $staffUrl = static fn(string $search = ''): string => base_url('staffs') . ($sea
                 <?php endif; ?>
 
                 <?php if (dash_card('staff', 'list_recent')): ?>
-                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'list_recent') ?>">
+                <div class="[&>*]:h-full" style="order: <?= dash_card_pos('staff', 'list_recent') ?>" data-dc="list_recent">
                 <div class="rounded-xl border border-slate-200 bg-surface-light p-5 shadow-sm dark:border-slate-700 dark:bg-surface-dark">
                     <h3 class="mb-3 text-sm font-bold">Recent registrations</h3>
                     <?php if (empty($recent)): ?>

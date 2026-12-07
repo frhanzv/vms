@@ -96,7 +96,7 @@
                 </div>
             <?php endif; ?>
 
-            <form action="<?= base_url($formAction ?? 'staffs/staffpassrequest/store') ?>" method="post" enctype="multipart/form-data" class="space-y-8">
+            <form action="<?= base_url($formAction ?? 'staffs/staffpassrequest/store') ?>" method="post" data-limit-table="staff" enctype="multipart/form-data" class="space-y-8">
                 <?= csrf_field() ?>
                 <?php
                     $isRenew = ! empty($isRenew);

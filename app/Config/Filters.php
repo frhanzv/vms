@@ -28,6 +28,7 @@ class Filters extends BaseFilters
      * or [filter_name => [classname1, classname2, ...]]
      */
     public array $aliases = [
+        'fieldlimits' => \App\Filters\FieldLimitsFilter::class,
         'csrf' => CSRF::class,
         'toolbar' => DebugToolbar::class,
         'honeypot' => Honeypot::class,
@@ -91,6 +92,8 @@ class Filters extends BaseFilters
                 'auth/*',
                 'register',
                 'register/*',
+                'twp-request',
+                'twp-request/*',
                 'c/*',
                 'activate/*',
                 'forgot-password',
@@ -113,6 +116,7 @@ class Filters extends BaseFilters
     ],
     'after' => [
         'syncauto',
+        'fieldlimits', // character-limit error messages on every form
         // 'honeypot',
         // 'secureheaders',
     ],

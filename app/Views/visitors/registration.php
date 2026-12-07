@@ -268,7 +268,7 @@ $isFieldEnabled = static function (string $field) use ($formConfig): bool {
         </section>
         <?php endif; ?>
 
-        <form action="<?= base_url('visitor-registration/submit') ?>" class="space-y-8" method="POST" id="registrationForm">
+        <form action="<?= base_url('visitor-registration/submit') ?>" class="space-y-8" method="POST" id="registrationForm" data-limit-table="invitation_visitors,invitations">
             <?= csrf_field() ?>
             <?php if (isset($token) && $token): ?>
                 <input type="hidden" name="token" value="<?= esc($token) ?>">

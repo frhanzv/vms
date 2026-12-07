@@ -109,7 +109,7 @@ class VendorList extends BaseController
         $approvalRows = \App\Libraries\VendorClientApprovals::rowsForVendors($db, array_map('intval', array_column($results, 'id')));
         $myClientId   = is_platform_superadmin() ? null : (int) current_company_id();
         helper('vendor_company');
-        $mayRenew     = has_access('vendor_pass_list', 'edit') || is_vendor_admin(); // the vendor company renews its own passes
+        $mayRenew     = is_vendor_admin(); // only the vendor admin requests a renewal
 
         foreach ($results as $index => $row) {
             $rowStatus = $row['status'] ?? 'Pending';

@@ -53,12 +53,29 @@ class TwpGate
         $db->transStart();
 
         $open   = $db->query('SELECT * FROM twp_visits WHERE card_id = ? AND check_out_time IS NULL ORDER BY id DESC LIMIT 1 FOR UPDATE', [$cardId])->getRowArray();
+        // KPK: in or out comes from the lane (gateIn); a two-way lane / no lane toggles on the open visit
+        $dir = VendorGate::laneDirection($db, $laneId) ?? ($open ? 'out' : 'in');
+        if ($open && $dir === 'in') { // never tapped out: close the old visit, this is a new gate-in
+            $db->table('twp_visits')->where('id', (int) $open['id'])->update(['check_out_time' => $now, 'updated_at' => $now]);
+            $open = null;
+        }
         $worker = $db->query("SELECT w.*, r.status AS request_status, COALESCE(w.date_from, r.date_from) AS date_from, COALESCE(w.date_to, r.date_to) AS date_to, r.location_access, r.company_name
                 FROM twp_workers w JOIN twp_requests r ON r.id = w.request_id
                 WHERE " . ($open ? 'w.id = ?' : "w.card_id = ? AND w.card_status = 'Issued'") . ' LIMIT 1', [$open ? (int) $open['worker_id'] : $cardId])->getRowArray();
         $name = (string) ($worker['name'] ?? 'TWP card ' . $card['card_no']);
 
         // ---- Gate out
+        if ($dir === 'out' && ! $open) { // out lane with no open visit: record the tap out (KPK gate-out)
+            if (! $worker) {
+                $db->transComplete();
+
+                return null;
+            }
+            self::log($db, (int) $worker['id'], $cardId, 'checkout', $laneId, null, $now);
+            $db->transComplete();
+
+            return self::body(true, 'checkout', 'Checked out: ' . $name, $epc, $name);
+        }
         if ($open) {
             $db->table('twp_visits')->where('id', (int) $open['id'])->where('check_out_time IS NULL', null, false)
                 ->update(['check_out_time' => $now, 'check_out_lane_id' => $laneId, 'updated_at' => $now]);

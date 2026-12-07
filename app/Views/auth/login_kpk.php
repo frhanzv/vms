@@ -141,6 +141,9 @@ $img = static fn(string $f): string => base_url('assets/images/safeg/' . $f);
             <button type="submit" class="sign-in">Sign In</button>
 
             <div class="below">
+                <div style="text-align: left">
+                    <a href="<?= base_url('twp-request') ?>" class="link" style="font-size: 13px">Temporary Work Pass</a>
+                </div>
                 <div>
                     <a href="<?= base_url('register') ?>" class="link" style="font-size: 13px">Register</a>
                     <div class="version">Version 2.0.3</div>
